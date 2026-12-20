@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body Language · Experiment monitor</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{background:#0d1622;color:#f4f7fc;font:18px/1.4 "Avenir Next",sans-serif;margin:auto;padding:3vh 4vw;max-width:1800px}
+header,nav,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:2vh;border-bottom:1px solid #425165}
+h1{margin:0;font:900 clamp(24px,3vw,48px)/1 "Helvetica Neue",sans-serif;letter-spacing:-.055em}
+i{color:#ff7839;font-style:normal}
+button,select,input{border:1px solid #526580;color:white;background:#182637;border-radius:5px;padding:10px;font:16px Menlo,monospace;max-width:100%;min-height:44px}
+button,select{cursor:pointer}nav{max-width:100%}select{max-width:min(44vw,480px)}
+button:hover,select:hover{border-color:#75f0de}
+button.active{background:#75f0de;color:#0d1622}
+small,#condition,#status{font:600 14px/1.5 Menlo,monospace;color:#a6bfd5;letter-spacing:.05em;text-transform:uppercase}
+#condition{color:#75f0de;margin:2.5vh 0;overflow-wrap:anywhere}
+section{display:grid;grid-template-columns:1.2fr 1fr;gap:4vw}
+figure{margin:0;min-width:0}
+#stage{display:grid;place-items:center;height:55vh;overflow:hidden;background:#0d1622;border:1px solid #34475a;margin-bottom:12px}
+img,canvas{width:100%;height:55vh;object-fit:contain}
+canvas{padding:18px}
+aside{min-width:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+b{display:block;font:700 clamp(40px,7vw,125px)/1.15 Menlo,monospace;overflow-wrap:anywhere}
+#secret{color:#ff873f}
+#status{padding:14px;background:#1b2a3c;margin:2vh 0;font-size:19px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;margin-bottom:3vh}
+strong{display:block;font:600 clamp(17px,1.6vw,30px) Menlo,monospace;overflow-wrap:anywhere}
+article{border-top:1px solid #425165;padding-top:2vh}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.45 Menlo,monospace;margin:10px 0}
+form{margin:10vh auto;max-width:580px}
+input{display:block;width:100%;margin:20px 0}
+@media(max-width:780px){section{grid-template-columns:1fr}#stage,img,canvas{height:42vh}small{font-size:12px}nav{justify-content:start}select{max-width:65vw}}
+</style>
+<header><h1>BODY<i> / </i>LANGUAGE</h1>
+<nav><button id="live" class="active">● Live</button><select id="history" aria-label="Trial replays"></select></nav></header>
+<form hidden autocomplete="off">
+<small>Private judge console</small>
+<h2 id="instruction">Waiting for an open trial</h2>
+<p id="trial"></p>
+<input type="password" id="entry" aria-label="Private message" required autocomplete="off" disabled>
+<button class="active" disabled id="submit">Send to Alice</button>
+<p role="status" id="notice"></p>
+</form>
+<main>
+<div id="condition">Waiting for experiments…</div>
+<section hidden>
+<figure>
+<div id="stage"><img alt="Recorded motion" hidden><canvas width="960" height="960" hidden></canvas><small id="waiting">Waiting for motion</small></div>
+<div class="row"><button class="active" data-mode="replay.gif">Motion</button><button data-mode="sheet.png">Frames</button><button data-mode="grid">Coverage grid</button></div>
+</figure>
+<aside>
+<div class="pair"><div><small>Alice / Secret</small><b id="secret"></b></div><div><small>Bob / Answer</small><b id="answer"></b></div></div>
+<div id="status" role="status"></div>
+<div class="stats">
+<div><small>Coverage</small><strong id="coverage"></strong></div>
+<div><small>Distance</small><strong id="distance"></strong></div>
+<div><small id="ratioName">Distance ×</small><strong id="overhead"></strong></div>
+<div><small>Motion</small><strong id="duration"></strong></div>
+<div><small>Wall time</small><strong id="wall"></strong></div>
+<div><small>Light bits</small><strong id="bits"></strong></div>
+</div>
+<article><small>Coordination transcript</small><pre id="protocol"></pre></article>
+</aside>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s), put=(id,text)=>$('#'+id).textContent=text
+const get=async path=>{const r=await fetch(path); if(!r.ok)throw Error();return r.json()}
+const judge=location.pathname==='/judge'
+$('form').hidden=!judge
+$('main').hidden=$('nav').hidden=judge
+let token='', selected='', version='', options='', mode='replay.gif', record={}, prefix=''
+const labels={M1:'One decimal digit',M2:'Three digits',M3:'Three uppercase letters',M4:'One short English word',M5:'Short message'}
+async function refreshJudge(){
+ const [q]=await get('/queue')
+ if(token===(q?.key||''))return
+ token=q?.key||''
+ $('#entry').value=''
+ $('#entry').disabled=$('#submit').disabled=!q
+ put('instruction',q?labels[q.category]:'Waiting for an open trial')
+ put('trial',q?q.id:'')
+ if(q)put('notice','')
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ $('#submit').disabled=true
+ try{
+ const r=await fetch('/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:token,value:$('#entry').value})})
+ put('notice',r.ok?'Submitted privately.':r.status===400?'Check your message format.':'Trial no longer open.')
+ if(r.ok)$('#entry').value=''
+ }catch{put('notice','Connection interrupted. Check trial status.')}
+ $('#submit').disabled=!token
+}
+function stage(){
+ const img=$('img'),canvas=$('canvas'), grid=mode==='grid', ready=record.distance!=null
+ $('#waiting').hidden=ready
+ canvas.hidden=!ready||!grid
+ img.hidden=!ready||grid
+ if(!ready)return
+ if(!grid){img.src=prefix+mode+'?v='+Date.now();return}
+ const c=canvas.getContext('2d'), n=record.grid||40, d=960/n
+ c.fillStyle='#22364b';c.fillRect(0,0,960,960)
+ c.fillStyle='#63dbc6'
+ for(const [x,y] of record.covered||[])c.fillRect(x*d,(n-1-y)*d,d,d)
+ c.strokeStyle='#0d1622';c.lineWidth=1
+ for(let i=0;i<n;i++){c.beginPath();c.moveTo(0,d*i);c.lineTo(960,d*i);c.moveTo(d*i,0);c.lineTo(d*i,960);c.stroke()}
+ c.strokeStyle='#ff6320';c.lineWidth=6;c.beginPath()
+ for(const [x,y] of record.path||[])c.lineTo(x*960,(1-y)*960)
+ c.stroke()
+}
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
+ mode=b.dataset.mode
+ for(const o of document.querySelectorAll('[data-mode]'))o.classList.toggle('active',o===b)
+ stage()
+}
+function choose(id){
+ selected=id
+ $('#live').classList.toggle('active',!selected)
+ $('#history').value=id
+ version=''
+}
+$('#live').onclick=()=>choose('')
+$('#history').onchange=e=>choose(e.target.value)
+const num=(n,s='')=>Number.isFinite(n)?n.toFixed(2)+s:'—'
+async function refresh(){
+ const all=await get('/catalog'), key=all.map(x=>x.id).join('|')
+ if(key!==options||!$('#history').options.length){
+ options=key
+ $('#history').replaceChildren(new Option('Replay a trial…',''),...all.map(x=>new Option('L'+x.level+' · '+x.mode+' · '+x.id,x.id)))
+ $('#history').value=selected
+ }
+ const item=selected?all.find(t=>t.id===selected):all[0]
+ $('section').hidden=!item
+ if(!item){put('condition','Waiting for experiments…');version='';return}
+ const next=item.id+'@'+item.version
+ if(version===next)return
+ const base='/trial/'+item.id+'/', r=await get(base+'data')
+ record=r;prefix=base;version=next
+ const done=r.answer!=null
+ put('condition',[r.backend==='sandbox'?'2D sandbox':'MuJoCo / '+r.vision,'Level '+r.level,r.job_label|| (r.masked?'Masked inspection':''),r.message,r.mode,r.model,item.id].filter(Boolean).join('  ·  '))
+ for(const id of ['secret','answer']){
+ const val=done?String(r[id]??'—'):'…'
+ put(id,val); $('#'+id).style.fontSize=val.length>5?'22px':val.length>2?'clamp(22px,4vw,68px)':''
+ }
+ put('status',!done?'In progress':r.success?'Success · Exact match':r.exact?'Match · Task failed':'Mismatch')
+ $('#status').style.color=!done?'':r.success?'#75f0de':'#ff873f'
+ put('coverage',r.coverage==null?'—':(r.coverage*100).toFixed(1)+'%')
+ put('distance',num(r.distance));put('ratioName',r.actual?'Job time ×':'Distance ×');put('overhead',num(r.actual?.ratio??r.overhead,'×'))
+ put('duration',num(r.duration,' s'));put('wall',num(r.actual?.wall??r.wall_seconds,' s'));put('bits',r.bits?.join(' ')||'—')
+ put('protocol',r.protocol?.length?r.protocol.map((s,i)=>(i?'Bob':'Alice')+' — '+s).join('\n\n'):'No exchange recorded.')
+ stage()
+}
+async function tick(){
+ try{await (judge?refreshJudge():refresh())}
+ catch{put(judge?'notice':'condition','Disconnected · Retrying…');version=''}
+ setTimeout(tick,800)
+}
+tick()
+</script>
+</html>

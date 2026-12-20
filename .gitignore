@@ -1,0 +1,13 @@
+.venv/
+.uv-cache/
+vendor/
+runs/
+.env*
+__pycache__/
+*.pyc
+.ruff_cache/
+.DS_Store
+footage/
+progress.md
+MUJOCO_LOG.TXT
+rua-side.jpg
