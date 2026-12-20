@@ -19,11 +19,19 @@ def pattern(index):
 CODEBOOK = {c: pattern(i) for i, c in enumerate(ALPHABET, 1)}
 BY_PATTERN = {w: c for c, w in CODEBOOK.items()}
 
+STOP = pattern(40)  # reserved even-parity code outside the alphabet
+DEFAULT_MESSAGE = "HI"
+
+
+def message_or_default(message):
+    return message if message and message.strip() else DEFAULT_MESSAGE
+
+
 def symbols(message):
     """The message as a string of S and L."""
     bad = [c for c in message.upper() if c not in CODEBOOK]
     if not message or bad: raise ValueError(f"only letters, digits and spaces can be sent (not {bad[:3]})")
-    return "".join(CODEBOOK[c] for c in message.upper())
+    return "".join(CODEBOOK[c] for c in message.upper()) + STOP
 
 class Decoder:
     """Feed it (time, x, y, z) samples in mm; it finds the pauses and turns them into letters.
@@ -33,7 +41,7 @@ class Decoder:
     next job); it is subtracted before a pause is called short or long. Left as None it is worked out from
     the shortest pause seen, which is a short one: every character contains at least one.
     """
-    def __init__(self, settling=None, still_mm_s=2.5, pen_band_mm=3.5, min_gap=0.2, min_pause=0.55):
+    def __init__(self, settling=None, still_mm_s=2.5, pen_band_mm=6.0, min_gap=0.2, min_pause=0.55):
         self.settling, self.still, self.band, self.min_gap, self.min_pause = settling, still_mm_s, pen_band_mm, min_gap, min_pause
         self.s, self.pauses, self.z_low, self.start = [], [], None, None
     def feed(self, t, x, y, z):
@@ -75,9 +83,14 @@ class Decoder:
             d = sec - settling
             if d < SHORT - 0.35: continue                                      # too brief to be a symbol
             word += "S" if d < (SHORT + LONG) / 2 else "L" if d < LONG + 1.5 else "?"
+        for k in range(0, len(word), WIDTH):
+            if word[k:k + WIDTH] == STOP:
+                return {"pattern": word[:k + WIDTH], "text": "".join(
+                    BY_PATTERN.get(word[j:j + WIDTH], "?") for j in range(0, k, WIDTH)),
+                    "partial": "", "ended": True}
         full = len(word) // WIDTH * WIDTH
         text = "".join(BY_PATTERN.get(word[k:k + WIDTH], "?") for k in range(0, full, WIDTH))
-        return {"pattern": word, "text": text, "partial": word[full:]}
+        return {"pattern": word, "text": text, "partial": word[full:], "ended": False}
 
 def watch(decoder, stop, every=0.05):
     """Poll the arm's tool position into the decoder until stop() is true."""

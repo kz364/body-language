@@ -19,11 +19,12 @@ def pattern(index):
 
 CODEBOOK = {char: pattern(i) for i, char in enumerate(ALPHABET, 1)}
 BY_PATTERN = {word: char for char, word in CODEBOOK.items()}
+STOP = pattern(40)
 CONTEXT = (
     "Shared one-way timing demo. Bob sees only phone_side video. "
     f"Read seven pauses per character across tasks. S is {SHORT} s and L is {LONG} s. "
     "Ignore action boundaries. Report the text or unclear locally. "
-    "Never send feedback to Alice. "
+    f"Stop at aligned STOP={STOP}. Never send feedback to Alice. "
     + " ".join(
         f"{char if char != ' ' else 'SPACE'}={word}" for char, word in CODEBOOK.items()
     )
@@ -51,7 +52,15 @@ def encode(message, *, max_hold):
     )
 
 
+def before_stop(word):
+    for i in range(0, len(word), WIDTH):
+        if word[i:i + WIDTH] == STOP:
+            return word[:i], True
+    return word, False
+
+
 def read_text(word):
+    word, _ = before_stop(word)
     if not word or len(word) % WIDTH:
         return None
     chunks = [word[i : i + WIDTH] for i in range(0, len(word), WIDTH)]
@@ -98,9 +107,10 @@ def decode(motions, *, settling=0.0):
         for pause in pause_candidates(motion):
             if interior(motion, pause):
                 symbols.append(symbol(pause["end"] - pause["start"] - settling, error))
-    word = "".join(symbols)
+    word, ended = before_stop("".join(symbols))
     return {
-        "pattern": word,
+        "pattern": word + STOP if ended else word,
+        **({"ended": True} if ended else {}),
         "text": read_text(word),
     }
 

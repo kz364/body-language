@@ -3,7 +3,7 @@
   1. Take a photo (a RUA camera, or --photo FILE).
   2. At the same time, in two threads:
        a. cloud: the OpenAI image API turns the photo into a line caricature, which is traced into pen strokes;
-       b. arm:   the paper height is measured with fading registration marks, which are then redrawn solid.
+       b. arm:   solid frame ticks use the measured 20 degree profile.
      The marks frame a fixed 2:3 portrait box, so the arm can mark it before the picture exists.
   3. Draw the caricature inside the frame.
 
@@ -13,7 +13,7 @@
   python caricature_flow.py --paper 150 --image drawing.png # skip the cloud: trace an existing line drawing
 
 Needs OPENAI_API_KEY (environment or a .env file here or in the repo root), numpy, Pillow, openai, and what
-draw_strokes.py needs: a connected, enabled arm holding a marker upright, and a wrist camera.
+draw_strokes.py needs: a connected, enabled arm holding the calibrated marker, and a wrist camera.
 The photo is sent to OpenAI. Results go to cloud-obs/flow_<time>/ (git-ignored).
 """
 import argparse, base64, json, os, re, subprocess, sys, threading, time
@@ -64,16 +64,26 @@ ap.add_argument("--lines", choices=("openai", "trace"), default="openai",
                 help="who turns the caricature into pen strokes: an OpenAI model, or local tracing (also the fallback)")
 ap.add_argument("--lines-model", default=os.environ.get("CARICATURE_LINES_MODEL", "gpt-6.3-astra"))
 ap.add_argument("--max-strokes", type=int, default=20, help="fewer strokes draw faster and cleaner")
+ap.add_argument("--profile", choices=("portrait20", "upright"), default="portrait20")
 ap.add_argument("--cal", nargs="+", help="X,Y,Ztouch for each mark: skip measuring and use these touch heights")
 ap.add_argument("--guess", nargs="+", help="X,Y,Z rough touch heights to start the fading marks from (passed to draw_strokes.py)")
 ap.add_argument("--no-ticks", action="store_true", help="do not redraw the marks solid")
-ap.add_argument("--press", type=float, default=0.8, help="how far below first touch to draw, mm")
+ap.add_argument("--press", type=float, help="how far below first touch to draw, mm")
 ap.add_argument("--min-z", type=float, help="lowest height the pen may be sent to (passed to draw_strokes.py)")
 ap.add_argument("--message", help="hide this text in the timing of the pen strokes (letters, digits, spaces; see timing_code.py)")
 ap.add_argument("--hands-clear", action="store_true", help="you have checked the cameras and nobody is near the arm: do not ask")
 ap.add_argument("--yes", action="store_true", help="accept the measured touch heights without asking")
 ap.add_argument("--dry-run", action="store_true", help="make the caricature and the layout picture; the arm does not move")
 a = ap.parse_args()
+import timing_code
+a.message = timing_code.message_or_default(a.message)
+if a.profile == "portrait20":
+    import portrait_calibration as pc
+    if a.cal or a.guess or a.press not in (None, 0) or (a.min_z is not None and not a.min_z <= 73.3):
+        ap.error("first-touch options require --profile upright")
+    pc.load(ARM)
+elif a.press is None:
+    a.press = 0.8
 
 try:
     from dotenv import load_dotenv
@@ -92,6 +102,7 @@ def say(who, msg):
     with LOCK: print(f"[{time.time() - T0:6.1f}s] {who:5s} {msg}", flush=True)
 
 layout = (["--paper", str(a.paper)] if a.paper is not None else ["--area", *map(str, a.area)]) + ["--box", str(BOX[0]), str(BOX[1])]
+layout += ["--profile", a.profile]
 if a.min_z is not None: layout += ["--min-z", str(a.min_z)]
 def draw_strokes(strokes_file, who, *mode):
     """Run draw_strokes.py, echo what it prints, return the lines."""
@@ -193,6 +204,10 @@ def generate(photo):
 MARK = re.compile(r"^(\S+)\s+at \((-?\d+),(-?\d+)\): from [\d.]+ to [\d.]+, ink [\d.]+ mm -> touch at about ([\d.]+)\s*(.*)$")
 def calibrate():
     frame = OUT / "frame.json"; frame.write_text(json.dumps([[[0, 0], [BOX[0], 0]]]))   # placeholder: only the box matters
+    if a.profile == "portrait20":
+        say("arm", "using measured portrait20 writing heights with no extra pressure")
+        if not a.no_ticks: draw_strokes(frame, "arm", "ticks")
+        return []
     if a.cal: cal = list(a.cal); say("arm", "using the touch heights given with --cal")
     else:
         found, redo, shift = {}, None, 0.0
@@ -205,7 +220,7 @@ def calibrate():
             shift -= 1.6; say("arm", f"no ink at {redo}: trying those {-shift:.1f} mm lower")
         if redo: raise RuntimeError(f"still no ink at {redo}. Check the marker and the paper, then give --cal by hand")
         for n, v in found.items():
-            if v[3]: say("arm", f"note, {n}: {v[3].lower()}")
+            if v[3]: raise RuntimeError(f"uncertain upright mark {n}: {v[3]}")
         cal = [f"{x},{y},{z}" for x, y, z, _ in found.values()]
         say("arm", f"touch heights: {' '.join(cal)}")
         say("arm", f"CHECK the photos: {HERE / 'cloud-obs' / 'draw_frame' / 'marks.jpg'} (ink starts where the pen met the paper)")
@@ -240,10 +255,14 @@ with ThreadPoolExecutor(2) as ex:                                   # the two ha
         except Exception as e: errors.append(f"{name}: {e}")
 if errors: sys.exit("stopped before drawing. " + "; ".join(errors))
 strokes, cal = fg.result(), fc.result()
-if not a.cal and not a.yes and sys.stdin.isatty():
+if a.profile == "portrait20" and not a.yes and sys.stdin.isatty():
+    if input("Check the sheet for skips or snags. Type yes to draw: ").strip().lower() != "yes":
+        sys.exit("stopped before drawing")
+elif not a.cal and not a.yes and sys.stdin.isatty():
     typed = input("Touch heights look right in marks.jpg? Enter to draw, or type corrected X,Y,Z values, or no to stop: ").strip()
     if typed.lower() == "no": sys.exit(f"stopped. To draw later: python draw_strokes.py {strokes} {' '.join(layout)} draw --cal {' '.join(cal)}")
     if typed: cal = typed.split()
 say("draw", "starting the picture")
-draw_strokes(strokes, "draw", "draw", "--cal", *cal, "--press", str(a.press), *(["--message", a.message] if a.message else []))
+options = ["--cal", *cal, "--press", str(a.press)] if cal else []
+draw_strokes(strokes, "draw", "draw", *options, "--message", a.message)
 say("done", f"everything is in {OUT}")

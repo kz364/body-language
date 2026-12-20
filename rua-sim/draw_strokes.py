@@ -1,24 +1,13 @@
 """Draw a strokes.json picture (lists of [x, y] in metres) on the real arm with a marker.
 
-The paper height is measured with registration marks that form a frame around the picture: four
-corner ticks with equal legs, and a dash on each long side running ALONG that side. Nothing is
-tested on the picture itself.
-
-  0. python draw_strokes.py PIC.json --paper 125 preview [--border]
-       Saves a picture of the drawing inside its frame. Moves nothing.
-     --paper NEAR_X fits the picture as large as the sheet's margin and the arm's reach allow (A4 by
-     default, long side across the arm, near edge NEAR_X mm from the base axis), turning it sideways
-     if that is larger. --area X0 X1 sets the size by hand instead. Use the same one in every step.
-
-  1. python draw_strokes.py PIC.json --area 165 255 marks
-       Each mark is drawn once as a fading stroke: the pen moves 12 mm while lowering 2.4 mm, so the
-       ink starts where the tip meets the paper. A wrist photo of each gives the touch height.
-  2. python draw_strokes.py PIC.json --area 165 255 ticks --cal X,Y,Z ...   (the six touch heights)
-       Redraws the marks solid at the fitted height. Check the montage: every mark should be solid.
-  3. python draw_strokes.py PIC.json --area 165 255 draw --cal X,Y,Z ... [--range 1 12]
-
+Default portrait20 uses the measured writing surface. See CALIBRATION.md.
+  python draw_strokes.py PIC.json --paper 150 preview
+  python draw_strokes.py PIC.json --paper 150 ticks
+  python draw_strokes.py PIC.json --paper 150 draw [--message HI]
+For upright work use --profile upright before marks, ticks or draw.
+Ticks and draw then require explicit measured --cal X,Y,Z ... values.
 Moves are straight in joint space, so every stroke gets a point every 2.5 mm.
-Needs numpy and Pillow, a connected and enabled arm (rua connect, rua enable), a marker held upright
+Needs numpy and Pillow, a connected and enabled arm (rua connect, rua enable), a marker held securely
 in the gripper, and a wrist camera. Set RUA_CLI / RUA_ARM if yours differ. Look at fresh camera
 frames before every run.
 """
@@ -42,7 +31,7 @@ ap.add_argument("--paper", type=float, metavar="NEAR_X",
                      "(sheet centred on --y-center, long side across the arm). Use instead of --area.")
 ap.add_argument("--paper-size", type=float, nargs=2, default=(210.0, 297.0), metavar=("ALONG_X", "ALONG_Y"), help="default A4")
 ap.add_argument("--paper-margin", type=float, default=10.0, help="blank margin kept inside the sheet edges, mm")
-ap.add_argument("--reach", type=float, nargs=2, default=(136.0, 256.0), metavar=("RMIN", "RMAX"),
+ap.add_argument("--reach", type=float, nargs=2, metavar=("RMIN", "RMAX"),
                 help="distance from the base the pen can reach pointing straight down, mm")
 ap.add_argument("--rotate", choices=("auto", "0", "90"), default="auto",
                 help="90 lays the picture sideways (its top toward the arm's left); auto picks the larger fit with --paper")
@@ -50,7 +39,8 @@ ap.add_argument("--box", type=float, nargs=2, metavar=("UP", "ACROSS"),
                 help="treat the picture as filling a box this size (metres, file x from 0 to UP, y centred on 0) "
                      "instead of its own outline, so the frame can be marked before the picture exists")
 ap.add_argument("--y-center", type=float, default=0.0)
-ap.add_argument("--up", type=float, default=77.0)
+ap.add_argument("--profile", choices=("portrait20", "upright"), default="portrait20")
+ap.add_argument("--up", type=float)
 ap.add_argument("--min-z", type=float, default=67.5)
 ap.add_argument("--pace", type=float, default=14.0, help="pen speed, mm/s")
 ap.add_argument("--margin", type=float, default=4.0, help="gap between the picture and its marks, mm")
@@ -65,13 +55,42 @@ m_.add_argument("--only", nargs="*", help="mark names to (re)do")
 m_.add_argument("--shift", type=float, default=0.0, help="raise (+) or lower (-) the fading strokes, mm")
 for name in ("ticks", "draw"):
     d = sub.add_parser(name)
-    d.add_argument("--cal", nargs="+", required=True, help="X,Y,Ztouch for each mark")
-    d.add_argument("--press", type=float, default=0.9, help="how far below first touch to write, mm")
+    d.add_argument("--cal", nargs="+", help="X,Y,Ztouch for each mark")
+    d.add_argument("--press", type=float, help="how far below first touch to write, mm")
     d.add_argument("--range", dest="rng", type=int, nargs=2, metavar=("FROM", "TO"), help="draw only these stroke numbers")
     d.add_argument("--only", nargs="*", help="(ticks) mark names to redo")
     d.add_argument("--message", help="(draw) hide this text in the pen's timing: seven short or long pauses per character (see timing_code.py)")
     d.add_argument("--border", action="store_true", help="(ticks) also join the marks into a full border")
+d.add_argument("--no-message", action="store_true", help="explicit untimed control drawing")
 a = ap.parse_args()
+if a.mode in ("preview", "draw"):
+    if getattr(a, "no_message", False):
+        if a.message is not None: ap.error("choose --message or --no-message")
+    else:
+        import timing_code
+        a.message = timing_code.message_or_default(a.message)
+        pause_count = len(timing_code.symbols(a.message))
+portrait = a.profile == "portrait20"
+if portrait:
+    import portrait_calibration as pc
+    if (a.mode == "marks" or getattr(a, "cal", None) or getattr(a, "press", None) not in (None, 0)
+            or a.up not in (None, pc.UP) or not a.min_z <= 73.3):
+        ap.error("portrait20 uses measured writing Z and lift. Use --profile upright for first-touch calibration")
+    try:
+        zf = pc.load(ARM)
+    except (ValueError, OSError) as exc:
+        ap.error(str(exc))
+    a.up = pc.UP
+    if a.reach is None:
+        a.reach = (136, 325)
+    print("portrait20: measured 20 degree profile, no extra pressure. Check contact on this sheet.")
+else:
+    if a.reach is None: a.reach = (136, 256)
+    if a.up is None: a.up = 77.0
+    if a.mode in ("draw", "ticks"):
+        if not a.cal: ap.error("upright requires measured --cal X,Y,Z ...")
+        if a.press is None: a.press = 0.9
+
 OUT = HERE / "cloud-obs" / ("draw_" + Path(a.strokes).stem); OUT.mkdir(parents=True, exist_ok=True)
 
 raw = json.loads(Path(a.strokes).read_text())
@@ -88,6 +107,9 @@ def fit_paper(rot):
     px0, px1 = a.paper + a.paper_margin, a.paper + a.paper_size[0] - a.paper_margin
     fx0 = max(px0, a.reach[0] + 8)                                  # +8: the wrist photos are taken from just behind the frame
     half_y = a.paper_size[1] / 2 - a.paper_margin
+    if portrait:
+        fx0, px1 = max(fx0, pc.XMIN), min(px1, pc.XMAX)
+        half_y = min(half_y, pc.YMAX - abs(a.y_center))
     def ok(k):
         fx1, fy = fx0 + dx * k + 2 * a.margin, dy * k / 2 + a.margin
         return fx1 <= px1 and fy <= half_y and math.hypot(fx1, abs(a.y_center) + fy) <= a.reach[1]
@@ -146,8 +168,22 @@ for mk in marks:
     mk["at"] = ((ax + bx) / 2, (ay + by) / 2)
 border = [[(FX0, FY0), (FX0, FY1)], [(FX0, FY1), (FX1, FY1)], [(FX1, FY1), (FX1, FY0)], [(FX1, FY0), (FX0, FY0)]]
 
-P = lambda x, y, z: {"position_mm": [round(x, 1), round(y, 1), round(z, 2)], "orientation": O}
+if portrait:
+    try:
+        for path in [*strokes, *border]:
+            for point in path: zf(*point)
+    except ValueError as exc:
+        ap.error(str(exc))
+    strokes = [part for path in strokes for part in pc.inward(path)]
+    border = [part for path in border for part in pc.inward(path)]
+    for mk in marks:
+        mk["full"] = next(pc.inward(mk["full"]))
+        x, y = mk["at"]
+        mk["look"] = (max(214, x - 17), y, a.up)
+
+P = pc.pose if portrait else lambda x, y, z: {"position_mm": [round(x, 1), round(y, 1), round(z, 2)], "orientation": O}
 def step(goal, way=(), speed=14, times=None):
+    if portrait: speed = min(speed, 5)
     m = {"goal": goal, "max_joint_speed_degrees_per_second": speed}
     if way:
         m["waypoints"] = [{"at": w} for w in way]
@@ -171,6 +207,7 @@ def state():
         return {}
 def recover():
     """After a failed job: wait for the arm to be holding again, then lift the pen straight up."""
+    if portrait: sys.exit("portrait job failed. Inspect the arm and sheet before restarting")
     for _ in range(12):
         time.sleep(5); st = state()
         if st.get("mode") == "holding":
@@ -190,7 +227,8 @@ def reachable(poses):
     for i in range(0, len(poses), 40):
         r = subprocess.run([R, "preview-pose", "-"], input=json.dumps({"arm": ARM, "poses": [{"pose": p} for p in poses[i:i + 40]]}),
                            capture_output=True, text=True)
-        for p, res in zip(poses[i:i + 40], json.loads(r.stdout)["results"]):
+        if r.returncode: sys.exit("RUA pose preview failed")
+        for p, res in zip(poses[i:i + 40], json.loads(r.stdout)["results"], strict=True):
             an = res["answer"]
             if not (an.get("status") == "projected" and an["projection"]["outcome"].get("within_tolerance")):
                 bad.append(p["position_mm"])
@@ -270,6 +308,10 @@ def plan_message(picture, message):
     return plan, pending
 def fit(cal):
     c = np.array([[float(v) for v in s.split(",")] for s in cal])
+    if c.ndim != 2 or c.shape[1] != 3 or len(c) < 3 or not np.isfinite(c).all():
+        ap.error("need at least three finite X,Y,Z measurements")
+    if np.linalg.matrix_rank(np.c_[c[:, :2], np.ones(len(c))]) < 3:
+        ap.error("calibration points must span both axes")
     quad = len(c) >= 6
     def feats(x, y):                                  # sag follows the distance from the base, so fit on that
         r = math.hypot(x, y) - 200.0
@@ -321,7 +363,7 @@ if a.mode == "preview":
     if a.message:
         plan, left = plan_message(strokes, a.message)
         in_pic = sum(len(h) for _, _, h in plan[:len(strokes)]); on_frame = sum(len(h) for _, _, h in plan[len(strokes):])
-        print(f"hidden message: {7 * len(a.message)} pauses: {in_pic} in the picture, {on_frame} on {len(plan) - len(strokes)} frame sides, pen speed {a.pace:g} mm/s"
+        print(f"hidden message: {pause_count} pauses including STOP: {in_pic} in the picture, {on_frame} on {len(plan) - len(strokes)} frame sides, pen speed {a.pace:g} mm/s"
               + (f"; {len(left)} do NOT fit" if left else "; all fit"))
         for pts, _, holds in plan:
             if plan.index((pts, _, holds)) >= len(strokes): dr.line([px(q) for q in pts], fill=(30, 40, 70), width=sc)
@@ -358,11 +400,18 @@ if a.mode == "marks":
         tiles.append(tile(img, f"{mk['name']} {zs[0]:.1f}->{zs[-1]:.1f} ink {mm:.1f}mm touch~{touch:.1f}"))
     montage(tiles, "marks.jpg")
 else:
-    touch = fit(a.cal)
-    zf = lambda x, y: max(a.min_z, touch(x, y) - a.press)
+    if not portrait:
+        touch = fit(a.cal)
+        def zf(x, y):
+            z = touch(x, y) - a.press
+            if not a.min_z <= z < a.up: ap.error("upright calibration outside height limits")
+            return z
     if a.mode == "ticks":
         tiles = []
-        bad = reachable([P(*p, zf(*p)) for mk in chosen for p in mk["full"]])
+        paths = [dense(mk["full"])[0] for mk in chosen]
+        if a.border: paths.extend(resample(side) for side in border)
+        bad = reachable([P(*p, z) for path in paths for p in path for z in (zf(*p), a.up)]
+                        + [P(*mk["look"]) for mk in chosen])
         if bad: sys.exit(f"unreachable: {bad[:6]}")
         for mk in chosen:
             pts, corners = dense(mk["full"])
@@ -384,7 +433,7 @@ else:
         plan, pending = plan_message([s for _, s in todo], a.message) if a.message else ([prep(s) + ({},) for _, s in todo], [])
         labels = [f"stroke {n}/{len(strokes)}" for n, _ in todo] + ["frame side"] * (len(plan) - len(todo))
         if a.message:
-            print(f"hidden message: {len(a.message)} characters, {7 * len(a.message)} pauses; pen speed {a.pace:g} mm/s"
+            print(f"hidden message: {len(a.message)} characters, {pause_count} pauses including STOP; pen speed {a.pace:g} mm/s"
                   + (f"; {len(plan) - len(todo)} frame sides are drawn to carry part of it" if len(plan) > len(todo) else ""), flush=True)
             if pending: sys.exit(f"hidden message: {len(pending)} pauses do not fit even with the frame. Nothing was drawn; use a shorter message.")
             bad = reachable([P(*p, z) for s, _, _ in plan[len(todo):] for p in s for z in (zf(*p), a.up)])
@@ -421,7 +470,8 @@ else:
         tiles = []
         for ix in range(nx):
             for iy in range(ny):
-                lx, ly = X0 - 7 + ix * 45, Y1 - (iy + 0.5) * (Y1 - Y0) / ny
+                lx, ly = X0 - (17 if portrait else 7) + ix * 45, Y1 - (iy + 0.5) * (Y1 - Y0) / ny
+                if portrait: lx = max(214, lx)
                 if math.hypot(lx, ly) > a.reach[1] - 3: continue
                 run_retry([step(P(lx, ly, a.up))], "Look at the drawing")
                 tiles.append((ix, iy, photo(f"view_{ix}_{iy}").resize((480, 360), Image.LANCZOS)))

@@ -31,7 +31,7 @@ def drawing(width, up, pace):
         if cmd[1]=="preview-pose":
             # Defer reachability to the SDK checks on the full generated plan.
             response={"results":[{"answer":{"status":"projected","projection":{"outcome":{"within_tolerance":True}}}} for _ in data["poses"]]}
-            return SimpleNamespace(stdout=json.dumps(response))
+            return SimpleNamespace(returncode=0,stdout=json.dumps(response))
         if cmd[1:3]==["job","run"]:
             if cmd[-1]=="Look at the drawing":
                 raise Finished
@@ -47,7 +47,7 @@ def drawing(width, up, pace):
         shutil.copyfile(Path(__file__).parent/'rua-sim/draw_strokes.py',script)
         design=Path(tmp)/'hatching.json'
         design.write_text(json.dumps([[[width*(i%2)/1000,i*.004] for i in range(8)]]))
-        argv=[str(script),str(design),'--area',str(205-width/2),str(205+width/2),'--up',str(up),'--pace',str(pace),'draw','--cal','175,-20,70','175,20,70','235,0,70']
+        argv=[str(script),str(design),'--profile','upright','--area',str(205-width/2),str(205+width/2),'--up',str(up),'--pace',str(pace),'draw','--no-message','--cal','175,-20,70','175,20,70','235,0,70']
         with patch.dict(os.environ,RUA_ARM="arm",RUA_CLI="NO_HARDWARE"),patch.object(sys,"argv",argv),patch("subprocess.run",side_effect=intercept):
             try:
                 runpy.run_path(str(script))

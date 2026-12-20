@@ -57,6 +57,8 @@ def decode_state():
         note = "Waiting for the drawing to start." if job["message"] and job["proc"] is not None and job["proc"].poll() is None else "Letters appear here as the arm's pauses are read during a real run."
         return {"text": "", "partial": "", "note": note}
     r = d.read()
+    if r["ended"]:
+        return {"text": r["text"], "partial": "", "note": "STOP received. A ? marks an unreadable character."}
     return {"text": r["text"], "partial": r["partial"], "note": f"Read from the arm's measured motion: {len(r['pattern'])} pauses so far. A ? is a group that is not a character."}
 
 def images():
@@ -122,7 +124,9 @@ class H(BaseHTTPRequestHandler):
             cmd = [sys.executable, "-u", str(HERE / "caricature_flow.py"), "--paper", str(float(d.get("paper", 150))), "--photo", str(photo)]
             cmd += ["--dry-run"] if d.get("dry") else ["--hands-clear", "--yes"]
             msg = re.sub(r"[^A-Za-z0-9 ]", "", str(d.get("message") or ""))[:24].strip()
-            if msg: cmd += ["--message", msg]
+            import timing_code
+            msg = timing_code.message_or_default(msg)
+            cmd += ["--message", msg]
             job["decoder"], job["message"] = None, bool(msg) and not d.get("dry")
             with LOCK: job["log"] = [f"--- {'dry run' if d.get('dry') else 'REAL RUN: the arm will move'}"]
             job["started"] = time.time()
