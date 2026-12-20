@@ -1,6 +1,6 @@
 # SO-101 marker calibration · 20 December 2026
 
-**Upright contact remains unverified after the controller restart.** Do not use
+**Upright ink confirmed locally. The full page is uncalibrated.** Do not use
 the following tool positions as `--cal` inputs. RUA reports the tool frame
 between the fingers. The marker tip extends beyond it.
 
@@ -22,6 +22,27 @@ Tilt is measured from straight down. The two upright targets used
 The two upright Z errors were −3.98 and −2.25 mm. A single offset would
 miss that variation. The angled contact poses cannot establish upright touch.
 
+## Post-restart ink tests
+
+All targets below are commanded mm. Each stroke ran 12 mm along +X.
+The wrist camera showed the marks after the tip lifted.
+
+| Start XYZ | End XYZ | Observation |
+| --- | --- | --- |
+| 210, 32, 75 | 222, 32, 72.6 | No clear new ink |
+| 210, 38, 72 | 222, 38, 69.6 | Short ink mark near the low end |
+| 190, −32, 72 | 202, −32, 69.6 | Short ink mark near the low end |
+
+We tested writing at commanded Z **69.6** and lifting to **82**.
+The first arc left ink. At target (222.89, 16, 69.6) the arm reported
+(218.71, 17.24, 66.30). These results do not establish the exact onset
+of contact or a six-point plane.
+
+RUA exposes `ArmState.measured_joint_efforts`. Five stationary hover
+samples were identical, but the arm pose differed during writing. We have
+no calibrated pen force threshold. Finger flex and marker slip can hide
+contact. Confirm ink visually and avoid driving to a stall.
+
 ## Calibrating a drawing
 
 1. Confirm control, clearance and supervision at the cutoff. Inspect both
@@ -42,3 +63,17 @@ miss that variation. The angled contact poses cannot establish upright touch.
 [Earlier grip measurements](https://github.com/kz364/body-language/blob/9995bba/rua-sim/ROBOT.md)
 recorded touch at commanded Z 74.3 near X 222, measured Z about 71–71.5.
 Keep those results separate from this session.
+
+## Smiley trial
+
+[Download the measured tool poses](marker-2026-12-20.csv). The CSV contains
+selected settled samples. Empty command cells mean no known target.
+The 48 mm smiley centered at (205, 0) showed both eyes, a curved mouth and
+a gap on the left outline. At commanded Z 69.6, sampled tool Z ranged from
+66.30 to 67.67. Treat these as tracking measurements, never as contact
+heights to feed back into the planner.
+
+RUA rejected a timed move with no travel, then rejected a timed curved
+segment in a separate run. Short straight segments and pauses between
+jobs completed the remaining drawing. The interrupted timing cannot
+validate communication.
