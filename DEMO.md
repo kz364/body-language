@@ -1,6 +1,6 @@
 # BODY LANGUAGE • Shared timing demo
 
-Alice and Bob share a language before drawing begins. The receiver gets **only
+Communication is one-way. Alice and Bob share a language before drawing begins. The receiver gets **only
 the phone_side video** and its cadence. The message is in how the pencil moves.
 Zero-shot communication is future work.
 
@@ -9,24 +9,66 @@ for [shared_demo.py](https://github.com/kz364/body-language/blob/codex/level4-ti
 and its tests. The encoder and decoder are deterministic helpers for the
 agents. Give both the same `shared_demo.CONTEXT`. Only Alice gets the secret.
 
-## One decimal digit per attempt
+## One-way alphabet
 
-Each digit has five holds. S requests 0.7 seconds and L requests 1.6 seconds.
-Exactly two holds are long. Every digit adds 5.3 seconds of requested dwell.
-Actual overhead also includes braking, updates and corrections.
+Send A–Z, spaces and digits. Lowercase becomes uppercase. Each character
+uses seven pauses. S requests 0.7 seconds and L requests 1.6 seconds.
+Read the first six as binary, most significant first, with S = 0 and L = 1.
+A–Z use values 1–26, space uses 27 and digits 0–9 use 28–37. The last
+pause makes the total number of long pauses even. This replaces the old
+five-pause digit code.
 
-| Digit | Pattern | Digit | Pattern |
-| --- | --- | --- | --- |
-| 0 | LLSSS | 5 | SLSLS |
-| 1 | LSLSS | 6 | SLSSL |
-| 2 | LSSLS | 7 | SSLLS |
-| 3 | LSSSL | 8 | SSLSL |
-| 4 | SLLSS | 9 | SSSLL |
+Each character requires 3.5 seconds of eligible movement and either 6.7
+or 8.5 seconds of requested holds. Actual wall time depends on braking,
+stream cadence, corrections and how often the pencil can pause. Record
+a complete message with visible movement before and after every hold.
+The recording window supplies framing. There is no end marker.
+
+| Character | Pattern |
+| --- | --- |
+| A | `SSSSSLL` |
+| B | `SSSSLSL` |
+| C | `SSSSLLS` |
+| D | `SSSLSSL` |
+| E | `SSSLSLS` |
+| F | `SSSLLSS` |
+| G | `SSSLLLL` |
+| H | `SSLSSSL` |
+| I | `SSLSSLS` |
+| J | `SSLSLSS` |
+| K | `SSLSLLL` |
+| L | `SSLLSSS` |
+| M | `SSLLSLL` |
+| N | `SSLLLSL` |
+| O | `SSLLLLS` |
+| P | `SLSSSSL` |
+| Q | `SLSSSLS` |
+| R | `SLSSLSS` |
+| S | `SLSSLLL` |
+| T | `SLSLSSS` |
+| U | `SLSLSLL` |
+| V | `SLSLLSL` |
+| W | `SLSLLLS` |
+| X | `SLLSSSS` |
+| Y | `SLLSSLL` |
+| Z | `SLLSLSL` |
+| Space | `SLLSLLS` |
+| 0 | `SLLLSSL` |
+| 1 | `SLLLSLS` |
+| 2 | `SLLLLSS` |
+| 3 | `SLLLLLL` |
+| 4 | `LSSSSSL` |
+| 5 | `LSSSSLS` |
+| 6 | `LSSSLSS` |
+| 7 | `LSSSLLL` |
+| 8 | `LSSLSSS` |
+| 9 | `LSSLSLL` |
 
 ## Sender
 
 Use the [streaming handoff](LEVEL4.md#streaming-a-stroke-through-rua).
-Replace only the model composition step with the following.
+Use only its drawing loop. Skip the feedback and replanning steps.
+Generate the beats once before drawing.
 
 ```python
 from shared_demo import encode
@@ -65,11 +107,13 @@ allows ±0.2 s around each requested duration. Missing frames, nearly head-on
 motion and occlusion can hide a pause. A natural pause during straight motion
 can imitate a symbol. Preserve the original timing and reject unreliable clips.
 
-ON means exactly one valid five-symbol word was detected. OFF means incomplete
-or ambiguous. Keep the same receiver for a continuation. For a full retry,
-start a new receiver. A single missing or extra symbol or a single duration
-swap invalidates the word. Compensating errors can still produce a wrong digit.
+Keep one receiver across tasks. Read the result locally at the end of the
+recording window. Valid groups yield uppercase text. Display null text as
+“unclear”. Never send Bob’s result to Alice or trigger a retransmission.
+Alice continues drawing regardless of Bob’s interpretation. A single missing or extra pause or a single
+short/long swap invalidates the reading. Compensating errors and missing
+whole characters can escape detection.
 
-All ten digits passed an offline synthetic phone-frame test with a fake job.
+All 37 characters passed an offline synthetic phone-frame test with a fake job.
 This is a software check. Physical reliability, actual dwell and drawing
 quality still require a supervised test.

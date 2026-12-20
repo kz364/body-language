@@ -4,8 +4,9 @@ Can two agents communicate through a robot’s movements while it does its assig
 
 ## Hackathon demo
 
-Alice and Bob use a [shared timing language](DEMO.md). Five pauses during
-drawing convey one decimal digit. Bob receives only the phone_side video.
+Alice and Bob use a [shared timing language](DEMO.md). Seven pauses per character
+convey letters A–Z, spaces and digits. Bob receives only the phone_side video.
+Communication is one-way. Bob displays text or “unclear” locally.
 The [communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
 contains the encoder and camera decoder. Hardware validation is pending.
 A future experiment will ask whether the agents can communicate without
