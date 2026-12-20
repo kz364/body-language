@@ -18,7 +18,7 @@ A–Z use values 1–26, space uses 27 and digits 0–9 use 28–37. The last
 pause makes the total number of long pauses even. This replaces the old
 five-pause digit code.
 
-Each character requires 3.5 seconds of eligible movement and either 3.9
+In interactive mode each character requires 3.5 seconds of eligible movement and either 3.9
 or 5.7 seconds of requested holds. Actual wall time depends on braking,
 stream cadence, corrections and how often the pencil can pause. Record
 a complete message with visible movement before and after every hold.
@@ -80,6 +80,42 @@ of eligible movement. Let ordinary course corrections take priority.
 Keep streaming fresh targets and use only approved interior holds. Carry
 remaining beats into the next job if needed. Do not raise a controller's
 hold allowance to fit this protocol. The filter needs a live pose stream.
+
+## Planned strokes on the physical SO-101
+
+RUA owns inverse kinematics. Drawing supplies Cartesian targets, orientation,
+speed limits and approved hold locations. Communication only groups those
+moves and waits. Keep the interactive stream on `TimingFilter` without sleeps.
+
+For planned jobs use [planned_holds.py](planned_holds.py) once per complete
+stroke or plan. Each command contains `phase`, `move` (RUA CLI Cartesian
+format in mm), optional `hold_after` in seconds and explicit `allow_hold=True`
+for a symbol. Drawing must approve visible through-motion on both sides.
+Exclude reversals, travel, lifts and corrections. Carry unused beats across
+normal tasks. Never insert a timed move to a duplicate pose.
+
+```python
+from planned_holds import play
+
+await play(commands, run_checked, start_mm=current_tool_xyz_mm,
+           max_hold=drawing_hold_limit)
+```
+
+The drawing owner provides async `run_checked(moves)`. Use the existing
+RUA session, check current revision, clearance, grip and camera availability,
+submit the moves in order and return True only after completion and verified
+settling. If converting CLI targets to SDK objects, convert mm to metres and
+degrees to radians. Recheck corrections before each batch. Never silently
+continue a stale plan. The helper does no hardware I/O on its own.
+
+Pose preview alone cannot guarantee trajectory admission. On the real arm
+a timed multi-waypoint curve failed after successful pose previews. For this
+demo the planner supplies direct ink moves between sampled points, with the
+same poses in plain and encoded plans. Packaging affects braking and cadence.
+Verify actual dwell from the phone, including job overhead. A rejected job,
+fault, lost recording or unexpected interruption invalidates the attempt.
+Stop dispatch, inspect state and both camera views before recovery, and keep
+partial clips separate. Never resume a broken word or signal Bob to retry.
 
 ## Receiver
 

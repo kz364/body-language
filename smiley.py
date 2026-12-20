@@ -67,15 +67,15 @@ def plan(cx, cy, radius, up, down, pace, message=None):
         commands.append(step("travel", [pose(start, up)]))
         commands.append(step("lower", vertical(start, up, down)))
         for i, leg in enumerate(stroke):
-            times = []
-            t = 0
-            for a, b in zip(leg, leg[1:]):
-                t += math.dist(a, b) / pace
-                times.append(t)
-            # Exclude the two horizontal reversals and every pen lift.
+            # Keep every sampled point, with one direct RUA move per chord.
+            # Only the end of an approved leg may carry a symbol.
             eligible = i < len(stroke) - 1 and not (len(stroke) == 12 and i == 5)
-            hold = next(beats).hold_seconds if beats and eligible else 0
-            commands.append(step("ink", [pose(p, down) for p in leg[1:]], times, hold))
+            for j, (a, b) in enumerate(zip(leg, leg[1:]), 1):
+                allowed = eligible and j == len(leg) - 1
+                hold = next(beats).hold_seconds if beats and allowed else 0
+                cmd = step("ink", [pose(b, down)], [math.dist(a, b) / pace], hold)
+                cmd["allow_hold"] = allowed
+                commands.append(cmd)
         commands.append(step("lift", vertical(stroke[-1][-1], down, up)))
     if beats and next(beats, None) is not None:
         raise ValueError("Incomplete message")
