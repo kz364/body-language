@@ -5,6 +5,19 @@ Start from current `origin/main` on a separate branch per task, for example
 Keep unrelated edits and recordings out of your commits. Use separate checkouts
 if two agents are editing concurrently on the same machine.
 
+## Read before continuing the hardware demo
+
+Start with [FINDINGS.md](FINDINGS.md) for the last physical trials,
+known failure modes and what remains unverified. The team is testing
+whether a robot can transmit text through pauses while drawing an ordinary
+picture. Keep drawing independent of the message. The rainbow experiment
+uses one character per arc. Treat hardware access and clearance as
+session-specific. Never reuse a previous handoff or pose as authorization.
+
+Update the trial log in FINDINGS.md after each hardware experiment. Include
+the drawing, protocol, actual result, interruptions and camera-only readout.
+Keep the answer key and this log out of Bob's input.
+
 ## Current one-way demo
 
 Follow [DEMO.md](DEMO.md) first. Alice and Bob share the seven-hold alphabet
