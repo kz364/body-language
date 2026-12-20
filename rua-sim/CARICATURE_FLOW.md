@@ -26,9 +26,27 @@ Before the arm moves the script asks you to confirm that everyone is clear (`--h
 question; only use it after looking at fresh camera frames). After the marks it shows the measured touch
 heights and waits for Enter; look at `marks.jpg` first, because the automatic ink reading is rough.
 
+## Web page
+
+```sh
+python flow_server.py        # then open http://127.0.0.1:8765
+```
+
+Drop a photo on the page (or paste one, or take one with the webcam) and press Run. It runs
+`caricature_flow.py` on this machine and shows the progress and the pictures as they appear. "Dry run"
+is on by default. A real run needs the box confirming the arm is clear, and then draws without pausing
+to check the touch heights. "Stop the arm" ends the run and sends `rua stop`. The page is served to this
+computer only.
+
+## Long strokes
+
+The prompt asks for few, long, flowing lines, and `vectorize.py` joins lines that meet end to end,
+carrying the pen on through crossings (straightest continuation first, turns up to 70 degrees). Lines
+shorter than 6 mm are dropped, so dots and tiny details (pupils, freckles) are lost.
+
 ## Status
 
-- Tested: tracing a line drawing into strokes, the fixed frame, the layout fit, and the dry run with
+- Tested: the web page up to the OpenAI call, tracing a line drawing into strokes, the fixed frame, the layout fit, and the dry run with
   `--image` (no cloud call).
 - Not yet run: the OpenAI call (no key on the machine it was written on) and a full run on the arm.
   The marks, ticks and draw steps it calls are the ones used for the earlier Lincoln drawing, but the

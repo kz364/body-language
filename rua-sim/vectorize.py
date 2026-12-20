@@ -76,6 +76,34 @@ def simplify(pts, eps):
     return [pts[i] for i in sorted(keep)]
 
 
+def merge(lines, gap=3.0, max_turn=70.0):
+    """Join lines that meet end to end into longer strokes, straightest continuation first.
+
+    Tracing cuts every line where it crosses or touches another; this carries the pen on through.
+    """
+    lines = [list(ln) for ln in lines]
+    def heading(ln, at_end):                                        # direction of travel leaving / arriving at an end
+        a, b = (ln[-1], ln[max(0, len(ln) - 6)]) if at_end else (ln[min(5, len(ln) - 1)], ln[0])
+        return math.atan2(a[0] - b[0], a[1] - b[1])
+    while True:
+        best = None
+        for i in range(len(lines)):
+            for j in range(len(lines)):
+                if i == j: continue
+                for fi in (0, 1):                                   # use line i forwards or reversed, then line j
+                    for fj in (0, 1):
+                        a = lines[i][::-1] if fi else lines[i]; b = lines[j][::-1] if fj else lines[j]
+                        d = math.dist(a[-1], b[0])
+                        if d > gap: continue
+                        turn = abs((math.degrees(heading(b, False) - heading(a, True)) + 180) % 360 - 180)
+                        if turn <= max_turn and (best is None or (turn, d) < best[0]): best = ((turn, d), i, j, fi, fj)
+        if best is None: return lines
+        _, i, j, fi, fj = best
+        a = lines[i][::-1] if fi else lines[i]; b = lines[j][::-1] if fj else lines[j]
+        joined = a + (b[1:] if a[-1] == b[0] else b)
+        lines = [ln for k, ln in enumerate(lines) if k not in (i, j)] + [joined]
+
+
 def order(lines, join):
     """Nearest-end-first order, flipping lines as needed, and joining lines that meet end to end."""
     left, out, pos = list(lines), [], (0.0, 0.0)
@@ -88,7 +116,7 @@ def order(lines, join):
     return out
 
 
-def vectorize(image, height_m=0.15, work_px=420, dark=128, min_mm=3.0, max_strokes=120):
+def vectorize(image, height_m=0.15, work_px=420, dark=128, min_mm=6.0, max_strokes=120):
     """Image (path or PIL image) -> (strokes in metres, (height_m, width_m))."""
     im = (Image.open(image) if not isinstance(image, Image.Image) else image).convert("RGBA")
     im = Image.alpha_composite(Image.new("RGBA", im.size, (255, 255, 255, 255)), im).convert("L")
@@ -98,7 +126,8 @@ def vectorize(image, height_m=0.15, work_px=420, dark=128, min_mm=3.0, max_strok
     if ink.mean() > 0.5: ink = ~ink                                 # white lines on black: flip
     if not ink.any(): raise ValueError("the image has no dark lines to draw")
     mm = height_m * 1000 / work_px                                  # mm per working pixel
-    lines = [simplify(ln, 0.8) for ln in trace(thin(ink))]
+    lines = merge([ln for ln in trace(thin(ink)) if len(ln) > 1])   # long strokes: carry on through crossings
+    lines = [simplify(ln, 0.8) for ln in lines]
     length = lambda ln: sum(math.dist(p, q) for p, q in zip(ln, ln[1:])) * mm
     lines = order([ln for ln in lines if len(ln) > 1], join=2.5)
     lines = [simplify(ln, 0.8) for ln in lines if length(ln) >= min_mm]

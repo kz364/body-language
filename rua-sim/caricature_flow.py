@@ -29,7 +29,8 @@ BOX = (0.15, 0.10)                 # the picture box at file scale, metres: 2:3 
 SIZE = "1024x1536"
 PROMPT = ("Redraw the person in this photo as a friendly caricature for a pen plotter. Head and shoulders, "
           "filling the frame. Black outlines of even, medium thickness on a pure white background. "
-          "Use few, long, confident, continuous lines: about 25 to 40 strokes in total. Exaggerate the most "
+          "Use few, very long, flowing, continuous lines, as if drawn without lifting the pen: about 15 to 25 strokes in "
+          "total, and avoid short dashes, dots and broken lines. Exaggerate the most "
           "distinctive features a little. No shading, no hatching, no solid black areas, no grey, no colour, "
           "no text, no border, no background objects.")
 
@@ -59,6 +60,8 @@ try:
     for env in (HERE / ".env", HERE.parent / ".env"): load_dotenv(env)
 except ImportError:
     pass
+if not a.image and not os.environ.get("OPENAI_API_KEY"):
+    sys.exit("No OpenAI key: set OPENAI_API_KEY, or put OPENAI_API_KEY=... in a .env file next to this script. Nothing was done.")
 OUT = HERE / "cloud-obs" / time.strftime("flow_%Y%m%d_%H%M%S"); OUT.mkdir(parents=True, exist_ok=True)
 T0 = time.time(); LOCK = threading.Lock()
 def say(who, msg):
