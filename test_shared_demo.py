@@ -20,7 +20,7 @@ def fixture(word, jitter=0):
         if i == 2:
             xs.extend([xs[-1]] * 16)
             travel(-6)
-        xs.extend([xs[-1]] * ((7 if c == "S" else 16) + jitter))
+        xs.extend([xs[-1]] * ((3 if c == "S" else 12) + jitter))
         travel(6 if i < 2 else -6)
     return xs
 
@@ -36,7 +36,7 @@ class Shared(unittest.TestCase):
 
     def test_all_characters_and_noise(self):
         for digit, word in CODEBOOK.items():
-            beats = encode(digit, max_hold=1.6)
+            beats = encode(digit, max_hold=1.2)
             self.assertEqual(len(beats), 7)
             for i in range(7):
                 flipped = word[:i] + ("L" if word[i] == "S" else "S") + word[i + 1 :]
@@ -47,9 +47,21 @@ class Shared(unittest.TestCase):
                     for b, e in zip(beats, errors, strict=True)
                 )
                 self.assertEqual(observed, word)
-        self.assertEqual(symbol(1.1, 0.2), "?")
+        self.assertEqual(symbol(0.75, 0.2), "?")
         with self.assertRaises(ValueError):
             encode("1", max_hold=1)
+
+    def test_conservative_hi(self):
+        beats = encode("HI", max_hold=1.2)
+        self.assertEqual([b.hold_seconds for b in beats].count(0.3), 10)
+        self.assertEqual([b.hold_seconds for b in beats].count(1.2), 4)
+        self.assertAlmostEqual(sum(b.hold_seconds for b in beats), 7.8)
+        for extra_frames in (3, 4):
+            receiver = Receiver(settling=0.35)
+            for char in "HI":
+                frames = (phone(x) for x in fixture(CODEBOOK[char], extra_frames))
+                result = receiver.observe(frames, 10)
+            self.assertEqual(result["text"], "HI")
 
     def test_camera(self):
         receiver = Receiver()
@@ -67,7 +79,7 @@ class Shared(unittest.TestCase):
 
     def test_sentence(self):
         beats = encode("Hi 5", max_hold=2)
-        code = "".join("L" if b.hold_seconds == 1.6 else "S" for b in beats)
+        code = "".join("L" if b.hold_seconds == 1.2 else "S" for b in beats)
         self.assertEqual(read_text(code), "HI 5")
         receiver = Receiver()
         for i in range(0, len(code), 7):
@@ -96,7 +108,7 @@ class Loop(unittest.IsolatedAsyncioTestCase):
                 clock=lambda: self.now,
             )
             xs = [330]
-            for tick in range(154):
+            for tick in range(126):
                 self.now = t = tick / 10
                 sent = await gate.update(
                     job,

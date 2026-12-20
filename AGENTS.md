@@ -16,6 +16,12 @@ Use the existing drawing-owned RUA stream and maintain course corrections.
 Run `uv run --extra mujoco python -m unittest test_shared_demo` on the
 communication branch. Zero-shot Level 4 is a future experiment.
 
+For planned moves follow [the hardware handoff](DEMO.md#planned-strokes-on-the-physical-so-101).
+RUA solves IK. Use `planned_holds.play` with drawing-approved interior
+points and verified completion. Never send a timed stationary move. Split
+timed ink curves in the drawing planner. Abort a failed attempt without
+automatic replay. Run `python -m unittest test_planned_holds` offline.
+
 ## Who changes what
 
 | Area | Primary files | Responsibility |
