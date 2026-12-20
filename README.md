@@ -4,6 +4,8 @@ Can two agents communicate through a robot’s movements while it does its assig
 
 ## Hackathon demo
 
+See the [SO-101 marker calibration log](rua-sim/CALIBRATION.md) before drawing on hardware.
+
 Alice and Bob use a [shared timing language](DEMO.md). Seven pauses per character
 convey letters A–Z, spaces and digits. Bob receives only the phone_side video.
 Communication is one-way. Bob displays text or “unclear” locally.
