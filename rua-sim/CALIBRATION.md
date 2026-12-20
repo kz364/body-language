@@ -253,4 +253,4 @@ checking a known 90.72 mm raised target, the separate height floor is
 75 mm. The unchanged XYZ error limit requires measured Z strictly above
 81.72 mm even with perfect XY tracking. Sideways shift during lift must
 still be under 4 mm. Commanded travel height, ink heights and other
-drawings are unchanged. This change has only been checked offline.
+drawings are unchanged. The final logo lift passed at 84.94 mm. See FINDINGS.md.

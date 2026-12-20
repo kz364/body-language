@@ -185,7 +185,7 @@ not establish an optimal duration or a general false positive rate.
 ## Unframed OpenAI logo, 20 December
 
 The dense compact plan encoded IS THIS AGI and STOP in 84 waits on 12
-inward strokes. The real run completed ten strokes across three recordings.
+inward strokes. The first three recordings covered ten strokes.
 Controller timestamps recovered IS THIS AG and four more symbols (74 waits).
 The phone detected 42 candidate pauses and recovered no reliable letters.
 Neither channel received STOP. Both camera views were captured. The overlay
@@ -196,8 +196,24 @@ fixed during release reduced the next two observed shifts to 2.24 and
 2.33 mm. The two later lift stops measured Z 81.03 and 81.60 mm against
 90.72 mm commanded. RUA briefly reported a fault after the second one.
 A subsequent supervised clearance-only move reached 84.79 mm with about
-4 mm lateral shift. No further strokes were sent. End tails remain unverified.
+4 mm lateral shift. The clearance check failed before stroke 11.
 
-The later 75 mm logo floor was tested offline only. It does not override
+### Completion after supervised checks
+
+A fresh vertical check reached 86.25 mm. Stroke 11 completed the text.
+The following lift reached 81.76 mm and failed the independent 9 mm XYZ
+tracking check. The operator confirmed clearance again. A separate lift
+reached 85.11 mm before stroke 12 sent the remaining STOP symbols.
+The final release reached 84.94 mm and passed the revised logo checks.
+All 12 strokes completed with no framing lines. The wrist view shows small
+gaps and uneven joins. Clean stroke endings remain unverified.
+
+Across the five drawing recordings the controller logged 84 waits matching
+IS THIS AGI plus STOP exactly. The independent phone tracker detected 51
+candidate pauses and decoded no valid letters or STOP. The recordings
+omit downtime between segments and a separate clearance-only check.
+[Timing data](run/logo/unframed-timing.json) contains controller and phone
+events as start, end, duration (seconds on the joined timeline) and symbol.
+Keep it out of receiver inputs. The 75 mm logo floor does not override
 tracking or sideways drift checks. Investigate pose-dependent sag and tool
 orientation before retrying. Tool Z is not measured tip clearance.
