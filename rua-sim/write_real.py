@@ -15,8 +15,8 @@ ORIENT = {"approach": "down", "jaw_yaw_degrees": 90}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("text")
-ap.add_argument("--down", type=float, required=True, help="commanded tool z (mm) with the tip on the paper")
-ap.add_argument("--up", type=float, required=True, help="commanded tool z (mm) for pen-up travel")
+ap.add_argument("--down", type=float, help="commanded tool z (mm) with the tip on the paper")
+ap.add_argument("--up", type=float, help="commanded tool z (mm) for pen-up travel")
 ap.add_argument("--height", type=float, default=25.0)
 ap.add_argument("--center", type=float, nargs=2, default=(240.0, 0.0))
 ap.add_argument("--step", type=float, default=3.0, help="waypoint spacing (mm)")
@@ -26,7 +26,15 @@ ap.add_argument("--direct", action="store_true",
 ap.add_argument("--curve-step", type=float, default=6.0, help="point spacing on curves with --direct (mm)")
 ap.add_argument("--only", type=int, nargs="*", help="draw only these stroke numbers (1-based)")
 ap.add_argument("--dry-run", action="store_true")
+ap.add_argument("--calibration", action="store_true",
+                help="take --down/--up from calibration.json (run calib5.py, then check10.py)")
 a = ap.parse_args()
+if a.calibration:
+    rec = json.loads((Path(__file__).parent / "calibration.json").read_text())["recommended"]
+    a.down = rec["down"] if a.down is None else a.down
+    a.up = rec["up"] if a.up is None else a.up
+if a.down is None or a.up is None:
+    ap.error("give --down and --up, or --calibration")
 
 strokes = layout_segments(a.text, a.height / 1000, a.center[0] / 1000, a.center[1] / 1000, a.step / 1000)
 if a.direct:
