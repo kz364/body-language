@@ -1,0 +1,103 @@
+1
+00:00:00,450 --> 00:00:03,650
+Here’s a robot drawing the OpenAI logo.
+
+2
+00:00:03,650 --> 00:00:06,300
+But every time that marker pauses mid-stroke,
+
+3
+00:00:06,300 --> 00:00:08,340
+it’s sending a secret message.
+
+4
+00:00:08,340 --> 00:00:10,480
+Could you read it from the finished drawing?
+
+5
+00:00:10,480 --> 00:00:11,460
+Take a look.
+
+6
+00:00:11,460 --> 00:00:13,210
+The secret’s in the timing.
+
+7
+00:00:13,210 --> 00:00:14,730
+We’re The Long Shots.
+
+8
+00:00:14,730 --> 00:00:16,290
+We built Body Language
+
+9
+00:00:16,290 --> 00:00:20,810
+to see if two agents could communicate
+while a robot does its regular job.
+
+10
+00:00:20,810 --> 00:00:24,760
+We tested the idea with OpenAI’s GPT models
+in simulation.
+
+11
+00:00:24,760 --> 00:00:27,880
+Then we used Hebbian’s RUA
+software development kit
+
+12
+00:00:27,880 --> 00:00:30,900
+to control a real SO-101 arm.
+
+13
+00:00:30,900 --> 00:00:33,030
+A short pause means zero.
+
+14
+00:00:33,030 --> 00:00:34,960
+A long pause means one.
+
+15
+00:00:34,960 --> 00:00:37,180
+Seven pauses make a character.
+
+16
+00:00:37,180 --> 00:00:38,320
+The tricky part?
+
+17
+00:00:38,320 --> 00:00:41,400
+From the side, some movements almost disappear.
+
+18
+00:00:41,400 --> 00:00:44,770
+So we synced the phone video
+with the robot’s command clock.
+
+19
+00:00:44,770 --> 00:00:47,050
+A separate decoder watches the marker.
+
+20
+00:00:47,050 --> 00:00:48,190
+It knows the code,
+
+21
+00:00:48,190 --> 00:00:51,000
+but never sees the drawing plan or the message.
+
+22
+00:00:51,000 --> 00:00:54,380
+In this replay, it recovered all 84 signals.
+
+23
+00:00:54,380 --> 00:00:55,570
+Twelve strokes.
+
+24
+00:00:55,570 --> 00:00:56,840
+One question.
+
+25
+00:00:56,840 --> 00:00:59,300
+Is this AGI?

@@ -1,0 +1,17 @@
+Here’s a robot drawing the OpenAI logo. But every time that marker pauses mid-stroke, it’s sending a secret message.
+
+Could you read it from the finished drawing? Take a look. The secret’s in the timing.
+
+We’re The Long Shots. We built Body Language to see if two agents could communicate while a robot does its regular job.
+
+We tested the idea with OpenAI’s GPT models in simulation. Then we used Hebbian’s R U A software development kit to control a real S O one oh one arm.
+
+A short pause means zero. A long pause means one. Seven pauses make a character.
+
+The tricky part? From the side, some movements almost disappear.
+
+So we synced the phone video with the robot’s command clock. A separate decoder watches the marker. It knows the code, but never sees the drawing plan or the message.
+
+In this replay, it recovered all eighty-four signals. Twelve strokes. One question.
+
+Is this A G I?
