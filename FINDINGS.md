@@ -217,3 +217,21 @@ events as start, end, duration (seconds on the joined timeline) and symbol.
 Keep it out of receiver inputs. The 75 mm logo floor does not override
 tracking or sideways drift checks. Investigate pose-dependent sag and tool
 orientation before retrying. Tool Z is not measured tip clearance.
+
+### Offline replay with a job clock
+
+Run `python rua-sim/assisted_replay.py` from the repository root.
+The unframed recording decoded as IS THIS AGI plus STOP (84/84) when
+given phone optical motion and the times RUA jobs started. This is a
+separate experiment from the phone-only attempt above. The clock tells
+the receiver when to sample and carries timing information itself.
+The receiver does not use planned waits, job end times, text, stroke
+geometry or the wrist feed. Controller waits are added for display after
+classification. The thresholds were tuned on this recording. Test on
+new footage before claiming generalization.
+
+The replay fixture has one entry per recording with launch times and
+phone samples (seconds, tip height in pixels, optical motion in pixels).
+When the pen is down, movement in the 0.8 to 0.1 seconds before a launch
+suggests a short wait. A still window suggests a long one. Missing samples
+can produce an erasure. Decode before trimming idle footage or changing speed.

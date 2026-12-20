@@ -23,6 +23,7 @@ with patch.object(sys, "path", [str(SIM), *sys.path]):
     import timing_code as tc
     import portrait_execution as pe
     import phone_frame_replay
+    import assisted_replay
     import stroke_packets as packets
 
 
@@ -72,6 +73,20 @@ class Portrait(unittest.TestCase):
     def test_phone_does_not_invent_missing_symbols(self):
         text, ended, word = phone_frame_replay.replay(sorted((SIM.parent/"run/logo").glob("phone-*.csv")))
         self.assertEqual((text, ended, len(word)), ("I? THI", False, 42))
+
+    def test_assisted_replay(self):
+        takes = json.loads((SIM.parent / "run/logo/assisted.json").read_text())
+        bits = "".join(bit for take in takes for bit in assisted_replay.measure(**take))
+        self.assertEqual(bits, tc.symbols("IS THIS AGI"))
+        self.assertEqual(assisted_replay.decode(bits), ("IS THIS AGI", True))
+        self.assertEqual(assisted_replay.decode(bits[:-1]), ("IS THIS AGI", False))
+        still = [[.3, 370, 0], [.6, 370, 0], [1, 370, 0]]
+        self.assertEqual(list(assisted_replay.measure(still, [0, 1])), ["L"])
+        still[1][2] = 2
+        self.assertEqual(list(assisted_replay.measure(still, [0, 1])), ["S"])
+        self.assertEqual(list(assisted_replay.measure(still[-1:], [0, 1])), ["?"])
+        still[-1][1] = 420
+        self.assertEqual(list(assisted_replay.measure(still, [0, 1])), [])
 
     def test_recorded_lifts_and_contact(self):
         rejected = []
