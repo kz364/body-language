@@ -65,6 +65,14 @@ Limits, as measured so far:
   are barely longer than the arm's own brief stops. It has not been tried on the real arm; each run saves
   the motion it saw to `cloud-obs/decoder_samples.json` so the thresholds can be set from real data.
 
+## Smooth, simple caricatures
+
+The arm's servos handle long gentle curves far better than corners, so the caricature is asked for as a
+quick thin-marker doodle: 8 to 12 long rounded strokes, big simple shapes, open outlines, dots for eyes,
+no sharp corners, nothing thick or filled. After the strokes come back, every stroke has its corners
+rounded off (`smooth`), and any tiny blob under about 4 mm becomes a single short touch of the pen (`dot`),
+because the arm cannot draw small circles or fill shapes in.
+
 ## Long strokes
 
 The prompt asks for few, long, flowing lines, and `vectorize.py` joins lines that meet end to end,

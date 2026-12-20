@@ -27,17 +27,28 @@ R = os.environ.get("RUA_CLI", str(Path.home() / "rua/target/debug/rua"))
 ARM = os.environ.get("RUA_ARM", "host3-robot2-arm1")
 BOX = (0.15, 0.10)                 # the picture box at file scale, metres: 2:3 portrait, same shape as the image
 SIZE = "1024x1536"
-PROMPT = ("Redraw the person in this photo as a minimalist one-line-style caricature for a pen plotter. Head and "
-          "shoulders, filling the frame. Black outlines of even, medium thickness on a pure white background. "
-          "Use as few lines as possible: about 10 to 15 very long, flowing, continuous strokes in total, as if drawn "
-          "almost without lifting the pen. Keep only what makes the person recognisable and exaggerate it a little. "
-          "No wrinkles, no small details, no short dashes or dots, no shading, no hatching, no solid black areas, "
-          "no grey, no colour, no text, no border, no background objects.")
+PROMPT = ("Redraw the person in this photo as a very simple, friendly cartoon caricature, in the style of a quick "
+          "one-minute doodle with a thin black marker. Show only the head, neck and the top of the collar, centred, "
+          "with plenty of white space; no hands, no arms, no props. Thin black lines of even thickness on a pure "
+          "white background. Make it as simple as it can be while still looking like the person: about 8 to 12 long, "
+          "smooth, rounded, flowing strokes in total: big simple shapes (a rounded "
+          "head, big round ears, one simple open curve for the nose, one curved line for the smile, two small dots "
+          "for the eyes, each eyebrow one thin single curve) and loose, open outlines that do not quite close. Hair and beard "
+          "are a few large soft scallops, never many small bumps. Every line is a gentle curve: NO sharp corners, no "
+          "angular or pointed shapes, no zigzags, no jagged or wiggly edges; round off every corner, and where two "
+          "lines would meet at a point leave a small gap instead. Keep only what makes the person recognisable and "
+          "exaggerate it a little. Nothing is drawn thick or bold and nothing is filled in: no thick eyebrows, no "
+          "filled circles, no blobs; the only dots are the two tiny eyes. No wrinkles, no small details, no shading, "
+          "no hatching, no grey, no colour, no text, no border, no background objects.")
 LINES_PROMPT = ("This is a line caricature. Convert it into pen strokes for a pen plotter. Return ONLY JSON: "
                 '{"strokes": [[[x, y], ...], ...]} with x from 0 (left) to 1000 (right) and y from 0 (top) to 1500 (bottom), '
                 "matching the image. Follow the drawn lines closely. Use as few strokes as you can, at most %d: join lines "
                 "that meet into one long continuous stroke and leave out tiny details. Each stroke is a polyline with a "
-                "point every 15 to 30 units (closer on tight curves). Keep the face recognisable. No commentary.")
+                "point every 15 to 30 units (closer on tight curves). Keep every stroke a smooth curve: where the drawing turns "
+                "sharply, either round the turn off or end the stroke there and start a new one. Keep the face recognisable. "
+                "Trace each drawn line ONCE, along its centre: never go round the outline of a thick line, and never draw "
+                "a small circle or scribble to fill something in. A dot (an eye) is one stroke of two points 10 units apart. "
+                "No commentary.")
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 g = ap.add_mutually_exclusive_group(required=True)
@@ -105,6 +116,24 @@ def take_photo():
     im.thumbnail((1536, 1536)); im.save(OUT / "photo.jpg", quality=92)
     return OUT / "photo.jpg"
 
+def dot(st, small=0.005, dash=0.0019):
+    """A tiny blob (under about 4 mm across when drawn) becomes a single short touch of the pen: the arm cannot
+    draw small circles or fill things in."""
+    xs, ys = [p[0] for p in st], [p[1] for p in st]
+    if max(xs) - min(xs) > small or max(ys) - min(ys) > small: return st
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    return [[cx, cy - dash / 2], [cx, cy + dash / 2]]
+
+def smooth(st, rounds=2):
+    """Round off the corners of a stroke (Chaikin corner cutting); the ends stay where they are."""
+    for _ in range(rounds):
+        if len(st) < 3: break
+        out = [st[0]]
+        for p, q in zip(st, st[1:]):
+            out += [[0.75 * p[0] + 0.25 * q[0], 0.75 * p[1] + 0.25 * q[1]], [0.25 * p[0] + 0.75 * q[0], 0.25 * p[1] + 0.75 * q[1]]]
+        st = out + [st[-1]]
+    return [[round(x, 5), round(y, 5)] for x, y in st]
+
 def used(what, model, res):
     """Print the tokens a call used, so its cost can be worked out from the price list."""
     u = getattr(res, "usage", None)
@@ -128,7 +157,7 @@ def lines_from_openai(im):
         pts = [(min(1000.0, max(0.0, float(x))), min(1500.0, max(0.0, float(y)))) for x, y in st]
         if len(pts) >= 2: strokes.append([[round((1500 - y) / 1500 * BOX[0], 5), round((500 - x) / 1000 * BOX[1], 5)] for x, y in pts])
     length = lambda st: sum(math.dist(p, q) for p, q in zip(st, st[1:]))
-    strokes = [st for st in strokes if length(st) >= 0.004]
+    strokes = [st for st in strokes if length(st) >= 0.0005]         # keep dots (the eyes); only empty strokes go
     if not strokes: raise ValueError("no usable strokes in the answer")
     if len(strokes) > a.max_strokes:                                # keep the longest, in the order given
         keep = set(sorted(range(len(strokes)), key=lambda i: -length(strokes[i]))[:a.max_strokes])
@@ -154,6 +183,7 @@ def generate(photo):
         try: strokes = lines_from_openai(im)
         except Exception as e: say("cloud", f"OpenAI lines failed ({str(e)[:120]}): tracing locally instead")
     if strokes is None: strokes, _ = vectorize.vectorize(im, BOX[0], max_strokes=a.max_strokes)
+    strokes = [smooth(dot(st)) for st in strokes]                        # the servos handle rounded turns far better than corners
     out = OUT / "caricature.json"; out.write_text(json.dumps(strokes))
     vectorize.preview(strokes, BOX, OUT / "strokes.png")
     say("cloud", f"{len(strokes)} strokes ready: {out} (picture of them: {OUT / 'strokes.png'})")
