@@ -115,3 +115,50 @@ uv run --locked python ~/rua-sim/draw.py --text HELLO --height-mm 30   # simulat
 ```
 
 Simulation reported ~1 mm tracking error, which hides everything listed under "Measured accuracy" above.
+
+## Finding the paper boundaries and the reach limit (20 Dec 2026)
+
+What was measured, on a fresh A4 sheet lying long side across the arm. Scripts: `reach_arc.py`
+(proven), `draw_strokes.py --paper` (fit previewed, not yet drawn), `far_line.py` (unfinished, see below).
+
+**Where the paper is**
+
+- Nothing measures the sheet directly. Its position came from the wrist camera and from ink.
+- Side edge: a test stroke at y = +130 showed the sheet's left edge 15 to 20 mm beyond it in the wrist
+  photo, so the sheet is about 148 mm to each side: A4 with the long side across.
+- Far edge: with the pen leaned 30 degrees the wrist camera looks further ahead. Hovering the tip at
+  300, 320 and 340 mm out, the far edge came into view at 320 and was roughly 20 mm ahead of the tip
+  at 340, so the far edge is at about 360 mm. This is an estimate from photos, not checked with ink.
+- Near edge: not measured. If the sheet is 210 mm deep it is at about 150 mm.
+- Keep 10 mm inside every edge. `draw_strokes.py --paper NEAR_X` does this for a picture and also
+  keeps it inside the reach limits; `preview` shows the sheet, margin and reach arcs without moving.
+
+**Where the pen can reach, pointing straight down**
+
+- Far limit, measured with `preview-pose` at pen-down and pen-up height and then drawn in ink by
+  `reach_arc.py`: 262 mm from the origin straight ahead, about 256 mm at 29 degrees to each side.
+  The pen can touch out to about 277 mm but cannot lift there, so 262 is the usable limit.
+- Near limit about 134 to 140 mm. So one pass covers a band about 120 mm deep, not the whole sheet.
+- Paper height on that far line: 70.8 left, 71.4 centre, 71.1 right. Three fading strokes drawn on
+  the line itself find it and leave no separate marks.
+
+**The arm turns about a point 39 mm ahead of the origin**
+
+- Found by asking `preview-pose` for the joint angles at several points: the base angle matches
+  `atan2(y, x - 39)`, not `atan2(y, x)`.
+- Pointing straight down this does not matter (the wrist roll absorbs it). For a leaned pen it does:
+  a lean aimed along `atan2(y, x)` is reported unreachable everywhere except straight ahead.
+
+**Leaning the pen reaches much further**
+
+- Straight ahead, tip reach by lean (`preview-pose`, needing pen-down and pen-up both reachable):
+  10 degrees 310 mm, 15 degrees 340, 20 degrees 360, 25 degrees 390, 30 degrees 410 or more.
+  More lean loses the near side: at 30 degrees the tip cannot come nearer than 280 mm.
+- So with a lean the arm reaches past the far edge of an A4 sheet; the paper, not the arm, is the limit.
+- Leaned and stretched out, the arm hangs about 8 mm below the commanded height (commanded 75.5,
+  measured 67.5 at 300 to 340 mm), against 3 to 6 mm pointing straight down. Pen-down height must
+  be found again with ink for leaned poses.
+- `far_line.py` (a straight line at a set distance with the lean changing along it) is NOT proven:
+  its reach check passes only after the 39 mm fix, still reported a few scattered points as
+  unreachable, and it has never drawn. `preview-pose` sometimes reports a good point as unreachable
+  during a controller blip, so ask again before believing a lone failure.
