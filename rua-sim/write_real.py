@@ -21,10 +21,32 @@ ap.add_argument("--height", type=float, default=25.0)
 ap.add_argument("--center", type=float, nargs=2, default=(240.0, 0.0))
 ap.add_argument("--step", type=float, default=3.0, help="waypoint spacing (mm)")
 ap.add_argument("--speed", type=float, default=20.0, help="max joint speed (deg/s)")
+ap.add_argument("--direct", action="store_true",
+                help="straight segments become one smooth move (no in-between points); curves keep sparse points")
+ap.add_argument("--curve-step", type=float, default=6.0, help="point spacing on curves with --direct (mm)")
+ap.add_argument("--only", type=int, nargs="*", help="draw only these stroke numbers (1-based)")
 ap.add_argument("--dry-run", action="store_true")
 a = ap.parse_args()
 
 strokes = layout_segments(a.text, a.height / 1000, a.center[0] / 1000, a.center[1] / 1000, a.step / 1000)
+if a.direct:
+    import math
+    def is_straight(seg):
+        (x0, y0), (x1, y1) = seg[0], seg[-1]
+        L = math.dist(seg[0], seg[-1])
+        return L > 0 and all(abs((x1 - x0) * (y0 - py) - (x0 - px) * (y1 - y0)) / L < 2e-4 for px, py in seg)
+    def thin(seg):
+        if is_straight(seg):
+            return [seg[0], seg[-1]]
+        out, acc = [seg[0]], 0.0
+        for p, q in zip(seg, seg[1:]):
+            acc += math.dist(p, q)
+            if acc >= a.curve_step / 1000:
+                out.append(q); acc = 0.0
+        if out[-1] != seg[-1]:
+            out.append(seg[-1])
+        return out
+    strokes = [[thin(seg) for seg in segs] for segs in strokes]
 mm = lambda p: [round(p[0] * 1000, 1), round(p[1] * 1000, 1)]
 
 
@@ -59,11 +81,22 @@ if a.dry_run:
     sys.exit(0)
 
 for n, segs in enumerate(strokes, 1):
+    if a.only and n not in a.only:
+        continue
     start = mm(segs[0][0])
     end = mm(segs[-1][-1])
-    steps = [move([start], a.up), move([start], a.down)]
+    # Straight down / straight up through several points so pen-down and pen-up don't drag a tail.
+    n_v = 4
+    zs = [a.up - (a.up - a.down) * i / n_v for i in range(1, n_v + 1)]
+    def vertical(xy, heights):
+        *via, last = heights
+        m = {"goal": pose(xy, last), "max_joint_speed_degrees_per_second": a.speed / 2}
+        if via:
+            m["waypoints"] = [{"at": pose(xy, h)} for h in via]
+        return {"arms": {ARM: m}}
+    steps = [move([start], a.up), vertical(start, zs)]
     steps += [move([mm(p) for p in seg[1:]], a.down) for seg in segs]  # stop at corners
-    steps += [move([end], a.up)]
+    steps += [vertical(end, list(reversed(zs))[1:] + [a.up])]
     r = subprocess.run([R, "job", "run", "-", "--purpose", f"Write {a.text}: stroke {n}/{len(strokes)}"],
                        input=json.dumps({"steps": steps}), capture_output=True, text=True)
     status = "ok" if r.returncode == 0 else "FAILED"

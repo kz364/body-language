@@ -1,0 +1,5 @@
+cloud-obs/
+out/
+__pycache__/
+*.log
+recordings/
