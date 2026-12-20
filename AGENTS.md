@@ -5,6 +5,27 @@ Start from current `origin/main` on a separate branch per task, for example
 Keep unrelated edits and recordings out of your commits. Use separate checkouts
 if two agents are editing concurrently on the same machine.
 
+## Read before continuing the hardware demo
+
+Start with [FINDINGS.md](FINDINGS.md) for the last physical trials,
+known failure modes and what remains unverified. The team is testing
+whether a robot can transmit text through pauses while drawing an ordinary
+picture. Keep drawing independent of the message. The rainbow experiment
+uses one character per arc. Treat hardware access and clearance as
+session-specific. Never reuse a previous handoff or pose as authorization.
+
+Update the trial log in FINDINGS.md after each hardware experiment. Include
+the drawing, protocol, actual result, interruptions and camera-only readout.
+Keep the answer key and this log out of Bob's input.
+
+## Default video format
+
+Show the phone side view with decoding on the left and the synchronized
+wrist feed on the right. Record both continuously in the same take using
+[dual_capture.py](dual_capture.py). See the [video workflow](FINDINGS.md#video-workflow).
+Bob receives only the phone view. Add the wrist view in editing after
+decoding. Keep displayed pauses in real seconds even on a sped-up export.
+
 ## Current one-way demo
 
 Follow [DEMO.md](DEMO.md) first. Alice and Bob share the seven-hold alphabet
@@ -13,8 +34,13 @@ Use only the phone_side stream for Bob. Keep wrist images, commanded targets,
 telemetry, credentials and the secret out of his process. No fallback cameras. Bob reports text or unclear locally. Never send a
 light, acknowledgement or retry request back to Alice in this demo.
 Use the existing drawing-owned RUA stream and maintain course corrections.
-Run `uv run --extra mujoco python -m unittest test_shared_demo` on the
-communication branch. Zero-shot Level 4 is a future experiment.
+Run `uv run --extra mujoco python -m unittest test_shared_demo` locally. Zero-shot Level 4 is a future experiment.
+
+For planned moves follow [the hardware handoff](DEMO.md#planned-strokes-on-the-physical-so-101).
+RUA solves IK. Use `planned_holds.play` with drawing-approved interior
+points and verified completion. Never send a timed stationary move. Split
+timed ink curves in the drawing planner. Abort a failed attempt without
+automatic replay. Run `python -m unittest test_planned_holds` offline.
 
 ## Who changes what
 
@@ -32,7 +58,7 @@ Report tests run and any unverified assumptions in the PR.
 ## Drawing instructions flow through communication
 
 Read [Level 4](LEVEL4.md) before editing either side. Experimental code and
-tests live on [codex/level4-timing](https://github.com/kz364/body-language/tree/codex/level4-timing).
+tests are included on main.
 Communication owns `live_timing.py`, `pencil_camera.py` and their tests too.
 Choose the interface that matches the drawing controller.
 

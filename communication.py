@@ -44,16 +44,20 @@ def _validate_timing(s, seconds, pause):
         raise ValueError("Pause is not allowed here")
 
 
-def schedule(strokes, timings):
+def schedule(strokes, timings, *, max_overhead=0.20):
     """Validate the timing component of one job."""
     if not strokes or len(strokes) != len(timings):
         raise ValueError("Expected one timing pair for each required stroke")
     result = []
     for s, (seconds, pause) in zip(strokes, timings, strict=True):
         _validate_timing(s, seconds, pause)
-        result.append(dict(seconds=seconds, pause_before=pause))
-    if math.fsum(t + p for t, p in timings) > 1.2 * math.fsum(s.nominal for s in strokes):
-        raise ValueError("Planned timings exceed the 20% job budget")
+        result.append({"seconds": seconds, "pause_before": pause})
+    if max_overhead is not None:
+        if not math.isfinite(max_overhead) or max_overhead < 0:
+            raise ValueError("Invalid overhead limit")
+        limit = (1 + max_overhead) * math.fsum(s.nominal for s in strokes)
+        if math.fsum(t + p for t, p in timings) > limit:
+            raise ValueError("Planned timings exceed the job budget")
     return result
 
 
@@ -84,11 +88,13 @@ def demo_policy(timings, message):
     ]
 
 
-def communicate(trajectory, message, *, policy=demo_policy):
+def communicate(trajectory, message, *, policy=demo_policy, max_overhead=0.20):
     """Retain every target in order. The policy sees only timing limits and message."""
     segments = tuple(trajectory)
     limits = tuple(segment.timing for segment in segments)
-    approved = schedule(limits, list(policy(limits, message)))
+    approved = schedule(
+        limits, list(policy(limits, message)), max_overhead=max_overhead
+    )
     return [
         TimedMove(segment.target, **timing)
         for segment, timing in zip(segments, approved, strict=True)

@@ -5,16 +5,14 @@ For today’s [shared-code demo](DEMO.md), use the streaming filter below with
 and model-based composition in this document are reserved for future work.
 The demo is one-way. Skip all light, feedback and retry logic below.
 
-The [implementation branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
-contains the experimental modules and tests referenced here. Work from that
-branch to try them. Reading this guide on main does not mean the filter is installed.
+For planned RUA jobs, follow the [physical stroke handoff](DEMO.md#planned-strokes-on-the-physical-so-101).
 
 ## Choose the interface that matches the drawing controller
 
 | What drawing already provides | Entry point | What communication may change |
 | --- | --- | --- |
-| A fresh RUA `LivePose` stream with measured progress | [TimingFilter](https://github.com/kz364/body-language/blob/codex/level4-timing/live_timing.py) | Approved holds during motion, including a single long stroke |
-| One planned action at a time, with course corrections | [RollingSession](https://github.com/kz364/body-language/blob/codex/level4-timing/level4.py) | Segment durations and approved interior pauses |
+| A fresh RUA `LivePose` stream with measured progress | [TimingFilter](live_timing.py) | Approved holds during motion, including a single long stroke |
+| One planned action at a time, with course corrections | [RollingSession](level4.py) | Segment durations and approved interior pauses |
 | Several complete jobs for an offline experiment | `level4.run` | Same segment rules, with per-job and total elapsed time |
 
 The drawing team owns geometry, IK, motion checks, camera capture, arrival
