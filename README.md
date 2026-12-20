@@ -1,4 +1,19 @@
-# BODY LANGUAGE
+# BODY LANGUAGE • Smiley
+
+Independent drawing experiment based on [kz364/body-language](https://github.com/kz364/body-language). The [smiley planner](smiley.py) produces four strokes. Two semicircles carry ten holds in total, the eyes are unmodified and the mouth carries four holds. The encoded and plain versions share every target. The [shared code](DEMO.md) uses 0.3 s and 1.2 s requested pauses.
+
+![Planned smiley, generated offline](smiley-preview.png)
+
+Generate an **offline preview** with example coordinates in millimetres and pace in mm/s. These heights are placeholders for planning. Recalibrate contact and clearance with the actual grip and paper before physical use.
+
+```sh
+uv run --extra mujoco python smiley.py --cx 205 --cy 0 --radius 24 --up 82 --down 73 --pace 12 --message HI --out runs/proposal
+uv run --extra mujoco python -m unittest test_smiley test_shared_demo
+```
+
+The output includes a preview and a list of RUA move descriptions with requested dwell after each move. No connection or motion occurs. A supervised executor must handle reachability checks, camera monitoring, contact calibration and job completion. The preview does not demonstrate physical drawing or camera decoding.
+
+## Original project background
 
 Can two agents communicate through a robot’s movements while it does its assigned work?
 

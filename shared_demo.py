@@ -7,7 +7,7 @@ from level4 import pause_candidates
 from live_timing import validated
 from pencil_camera import pencil_packet
 
-SHORT, LONG = 0.7, 1.6
+SHORT, LONG = 0.3, 1.2
 ALPHABET = ascii_uppercase + " " + digits
 WIDTH = 7
 
@@ -21,7 +21,7 @@ CODEBOOK = {char: pattern(i) for i, char in enumerate(ALPHABET, 1)}
 BY_PATTERN = {word: char for char, word in CODEBOOK.items()}
 CONTEXT = (
     "Shared one-way timing demo. Bob sees only phone_side video. "
-    "Read seven pauses per character across tasks. S is 0.7 s and L is 1.6 s. "
+    f"Read seven pauses per character across tasks. S is {SHORT} s and L is {LONG} s. "
     "Ignore action boundaries. Report the text or unclear locally. "
     "Never send feedback to Alice. "
     + " ".join(
@@ -88,14 +88,16 @@ def interior(motion, pause):
     )
 
 
-def decode(motions):
+def decode(motions, *, settling=0.0):
     """One complete attempt. Only camera observations enter this function."""
+    if not math.isfinite(settling) or settling < 0:
+        raise ValueError("Expected nonnegative settling time")
     symbols = []
     for motion in motions:
         error = motion["assumed_error"]["duration_seconds"]
         for pause in pause_candidates(motion):
             if interior(motion, pause):
-                symbols.append(symbol(pause["end"] - pause["start"], error))
+                symbols.append(symbol(pause["end"] - pause["start"] - settling, error))
     word = "".join(symbols)
     return {
         "pattern": word,
@@ -106,14 +108,15 @@ def decode(motions):
 class Receiver:
     """Retain camera measurements across jobs for one local readout."""
 
-    def __init__(self):
+    def __init__(self, *, settling=0.0):
+        self.settling = settling
         self.motions = []
 
     def observe(self, frames, fps, *, source="phone_side"):
         if source != "phone_side":
             raise ValueError("Only phone_side video is permitted")
         self.motions.append(pencil_packet(frames, fps)["motion"])
-        return decode(self.motions)
+        return decode(self.motions, settling=self.settling)
 
 
 def main():
@@ -128,6 +131,12 @@ def main():
     )
     parser.add_argument("jobs", nargs="+", type=Path)
     parser.add_argument("--fps", required=True, type=float)
+    parser.add_argument(
+        "--settling",
+        type=float,
+        default=0.0,
+        help="Expected extra visible seconds per pause",
+    )
     args = parser.parse_args()
 
     def frames(folder):
@@ -137,7 +146,7 @@ def main():
             with Image.open(path) as image:
                 yield image
 
-    receiver = Receiver()
+    receiver = Receiver(settling=args.settling)
     for folder in args.jobs:
         result = receiver.observe(frames(folder), args.fps)
     print(json.dumps(result))

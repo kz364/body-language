@@ -12,14 +12,14 @@ agents. Give both the same `shared_demo.CONTEXT`. Only Alice gets the secret.
 ## One-way alphabet
 
 Send A–Z, spaces and digits. Lowercase becomes uppercase. Each character
-uses seven pauses. S requests 0.7 seconds and L requests 1.6 seconds.
+uses seven pauses. S requests 0.3 seconds and L requests 1.2 seconds.
 Read the first six as binary, most significant first, with S = 0 and L = 1.
 A–Z use values 1–26, space uses 27 and digits 0–9 use 28–37. The last
 pause makes the total number of long pauses even. This replaces the old
 five-pause digit code.
 
-Each character requires 3.5 seconds of eligible movement and either 6.7
-or 8.5 seconds of requested holds. Actual wall time depends on braking,
+Each character requires 3.5 seconds of eligible movement and either 3.9
+or 5.7 seconds of requested holds. Actual wall time depends on braking,
 stream cadence, corrections and how often the pencil can pause. Record
 a complete message with visible movement before and after every hold.
 The recording window supplies framing. There is no end marker.
@@ -101,7 +101,19 @@ uv run --extra mujoco python shared_demo.py --fps 10 runs/phone-attempt
 uv run --extra mujoco python -m unittest test_shared_demo
 ```
 
-Use the actual frame rate. The decoder looks for projected motion continuing
+Use the actual frame rate. For a setup with an independently estimated
+0.35 s of extra visible dwell per pause, use `Receiver(settling=0.35)` or
+`--settling 0.35`. The default is zero. This correction changes only the
+receiver. It never adds extra time to a command. The estimate came from
+one slower in-air run using planned stops and may differ during drawing.
+
+HI requests 7.8 s of holds across 14 pauses, down from 13.4 s. Synthetic
+frames with 0.3–0.4 s added dwell decoded HI with the 0.35 s correction.
+Subtracting 0.4 s from each observed hold in the earlier physical trial
+left two symbols ambiguous at 10 fps under the conservative uncertainty
+rule. The new timing still needs a physical trial.
+
+The decoder looks for projected motion continuing
 in approximately the same direction before and after a pause. At 10 fps it
 allows ±0.2 s around each requested duration. Missing frames, nearly head-on
 motion and occlusion can hide a pause. A natural pause during straight motion
