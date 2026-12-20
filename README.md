@@ -4,6 +4,27 @@ Can two agents communicate through a robot’s movements while it does its assig
 
 Alice controls a simulated SO-101 arm through the [Hebbian RUA SDK](https://github.com/Hebbian-Robotics/rua). Bob sees a fixed side view. An evaluator draws the secret after any initial exchange and checks the answer against the physical result. In the fixed-route experiment the job specifies every waypoint in advance. Alice can change movement duration and pause before moves. A successful run requires the right message, completed work, and at most 20% extra elapsed time per job and across the full sequence.
 
+## Drawing team handoff
+
+[communication.py](communication.py) sits after path planning and IK, before RUA execution. The drawing team supplies ordered targets with durations in seconds. Set all three durations equal to lock a move. Pauses default to disabled.
+
+```python
+from communication import Segment, Stroke, communicate
+
+def prepare(first_target, second_target):
+    trajectory = [
+        Segment(first_target, Stroke(nominal=1, minimum=0.9, maximum=1.2)),
+        Segment(second_target, Stroke(1, 1, 1, pause_allowed=True)),
+    ]
+    return communicate(trajectory, "10")  # same targets, 1.1 s then 1 s
+```
+
+The executor waits for each move's `pause_before` at the previous pose, then uses the original `target` and new `seconds`. The drawing team retains control of interpolation, motion checks and RUA calls. The module issues no commands. It rejects invalid proposals and planned durations above 120% of nominal. Measure actual elapsed time separately, including feedback between jobs.
+
+The default binary example only tests the handoff. Replace it with `communicate(trajectory, message, policy=alice)` where `alice(limits, message)` returns one `(seconds, pause_before)` pair per segment. A stateful policy can carry a message across jobs. Bob gets only `camera_packet(frames, fps)` from side-view images. Level 4 needs a separate sender policy and receiver inference. The existing marker replay still uses its original schedule.
+
+Run `python -m unittest test_communication` offline.
+
 ## Try it locally
 
 Install uv and use Python 3.14. Follow [simulation setup](MUJOCO.md) before running experiments. All robot motion uses the Hebbian RUA Python SDK against the official simulator. The 2D renderer is retained for unit tests, coverage math and oracle debugging. There is no fallback to 2D motion. The baseline and tests need no OpenAI credentials.
