@@ -19,6 +19,21 @@ class Contract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 schedule(strokes, invalid)
 
+    def test_receiver_context(self):
+        from types import SimpleNamespace
+        from agents import context
+        from communication import BOB_CONTEXT, TIMING_CONTEXT
+
+        args = SimpleNamespace(
+            message="M1", blind=False, backend="mujoco", vision="raw",
+            frames=12, jobs=["drawing"], fps=10, level=2,
+        )
+        self.assertIn(TIMING_CONTEXT, BOB_CONTEXT)
+        prompt = context(args, None, alice=False)
+        self.assertIn(TIMING_CONTEXT, prompt)
+        self.assertNotIn("ON means", prompt)
+        self.assertIn("only through movement speed and pause", prompt)
+
     def test_light(self):
         self.assertEqual([feedback("ON"), feedback("OFF")], [1, 0])
         with self.assertRaises(ValueError):

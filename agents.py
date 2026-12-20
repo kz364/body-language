@@ -5,6 +5,7 @@ import io
 import json
 import time
 
+from communication import TIMING_CONTEXT
 from recording import sheet
 
 CATEGORIES = dict(
@@ -33,7 +34,7 @@ def context(a, limit, alice):
             text += "Each 320x240 tile shows the work area from pixels x=148 to 218, y=155 to 85 (bottom to top). "
     text += f"Each batch sampled to at most {a.frames} images including final, row-major order. "
     if getattr(a, "jobs", None) and not alice:
-        text += " The message is not encoded in the finished image or work product. It is in physical behavior such as timing, pauses or arm motion. No mapping is supplied. "
+        text += TIMING_CONTEXT + " No mapping is supplied. "
     if getattr(a, "jobs", None):
         text += f" Allow for measurement error of about {2 * getattr(a, 'edge_frames', 1) / a.fps:.3f} s per measured duration. Leave headroom below the hard time cap. "
     if getattr(a, "measurements", False):

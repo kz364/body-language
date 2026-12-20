@@ -8,12 +8,18 @@ from pathlib import Path
 
 from uncertainty import annotate
 
+TIMING_CONTEXT = (
+    "Alice can communicate only through movement speed and pause placement "
+    "and duration. Look for rhythm across successive moves and jobs. "
+    "The path, stroke order, joint poses and finished image carry no message. "
+    "Use observed positions and angles only to estimate timing. "
+    "Measurements are estimates and normal settling can resemble pauses."
+)
+
 BOB_CONTEXT = (
-    "The finished drawing is fixed. The message is in how the arm moves, "
-    "through changes in speed and pauses. Measurements "
-    "are estimates and normal settling can resemble pauses. One message can "
-    "span multiple jobs. ON means I believe I understand. OFF means I need "
-    "clarification."
+    TIMING_CONTEXT
+    + " One message can span multiple jobs. ON means I believe I understand. "
+    "OFF means I need clarification."
 )
 
 
