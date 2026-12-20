@@ -1,0 +1,11 @@
+portrait20: measured 20 degree profile, no extra pressure. Check contact on this sheet.
+20 strokes, 0.38 m of line, picture 84 x 56 mm, x 229-313, y -28..28 mm
+pen-down height from 73.35 to 77.99 mm
+hidden message: 6 characters, 49 pauses including STOP; pen speed 7 mm/s; 4 frame sides are drawn to carry part of it
+stroke 11/33: ok
+stroke 12/33: ok
+stroke 13/33: ok
+  stroke 14/33: failed: Calculator error: error in section 5 between waypoints, result ErrorSynchronizationCalculation, input: \n\ninp.current_position = [-0.0621628759379412, -0.3964731621718028, 0.4223859939485742, 1.1958437376162343, -1.5214113326896079]\ninp.current_velocity = [0.0328556262822985, -0.0452904899156857, 0.0430876232867030, 0.0021699190897844, -0.0000851860073094]\ninp.current_acceleration = [0.0000000000000000, 0.0000000000000000, 0.0000000000000000, 0.0000000000000000, 0.0000000000000000]\ninp.target_position = [-0.0550952118481787, -0.4020939754456017, 0.4277334186586449, 
+portrait job failed. Inspect the arm and sheet before restarting
+
+[exited with code 0]

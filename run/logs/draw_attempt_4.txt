@@ -1,0 +1,32 @@
+portrait20: measured 20 degree profile, no extra pressure. Check contact on this sheet.
+20 strokes, 0.38 m of line, picture 84 x 56 mm, x 229-313, y -28..28 mm
+pen-down height from 73.35 to 77.99 mm
+hidden message: 6 characters, 49 pauses including STOP; pen speed 7 mm/s; 4 frame sides are drawn to carry part of it
+stroke 14/33: ok
+stroke 15/33: ok
+stroke 16/33: ok
+stroke 17/33: ok
+stroke 18/33: ok
+stroke 19/33: ok
+stroke 20/33: ok
+stroke 21/33: ok
+stroke 22/33: ok
+stroke 23/33: ok
+stroke 24/33: ok
+stroke 25/33: ok
+stroke 26/33: ok
+stroke 27/33: ok
+stroke 28/33: ok
+stroke 29/33: ok
+stroke 30/33: ok
+stroke 31/33: ok
+stroke 32/33: ok
+stroke 33/33: ok
+frame side: ok, 10 pauses
+frame side: ok, 15 pauses
+frame side: ok, 10 pauses
+frame side: ok, 14 pauses
+hidden message: all of it was sent
+photos: ~/rua-sim/cloud-obs/draw_caricature/views_33.jpg
+
+[exited with code 0]

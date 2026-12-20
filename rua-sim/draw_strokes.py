@@ -249,7 +249,7 @@ def pen_path(pts, zs, corners=()):
         for i in seg[1:]:
             t += max(math.dist(pts[i - 1], pts[i]), 0.2) / a.pace; times.append(round(t, 3))
         # the server rejects a timed move with no joint travel, so very short legs go untimed
-        legs.append(step(P(*pts[i1], zs[i1]), [P(*pts[i], zs[i]) for i in seg[1:-1]], 16, times if t * a.pace >= 2.0 else None)); i0 = i1
+        legs.append(step(P(*pts[i1], zs[i1]), [P(*pts[i], zs[i]) for i in seg[1:-1]], 16, times if t * a.pace >= 2.0 and not os.environ.get("DRAW_UNTIMED") else None)); i0 = i1
     (x0, y0), (x1, y1) = pts[0], pts[-1]
     down = [P(x0, y0, a.up - (a.up - zs[0]) * i / 4) for i in (1, 2, 3)]
     upw = [P(x1, y1, zs[-1] + (a.up - zs[-1]) * i / 4) for i in (1, 2, 3)]
@@ -459,6 +459,7 @@ else:
                     print(f"{label}: ok, {len(holds)} pauses", flush=True)
                 continue
             ok, msg = run(pen_path(s, zs, corners), f"Draw {label}")
+            if not ok: print(f"  {label}: failed: {why(msg)} | {msg[-400:].strip()}", flush=True)
             if not ok and "require a stop" in msg:
                 print(f"  {label}: server wants more stops; redrawing with a stop at every point", flush=True)
                 recover()

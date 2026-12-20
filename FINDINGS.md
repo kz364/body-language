@@ -85,6 +85,16 @@ position. Run `python phone_replay.py FOLDER` with only sequential sideways
 frame number, request start and request end in seconds. The diagnostic
 uses each request midpoint. Keep private recordings outside Git.
 
+### Girl caricature with ID0325
+
+Generated caricature, 20 strokes split into 33, portrait20, 84 x 56 mm.
+Planned ID0325 plus STOP as 49 pauses at 7 mm/s. Three attempts stopped
+with the pen down when the server rejected timed moves
+(`ErrorSynchronizationCalculation`). The fourth, with untimed pen moves
+(`DRAW_UNTIMED=1`), finished the picture and sent all 49 pauses on the four
+frame sides. Attempt 1 had already sent 8 pauses. No camera-only readout
+yet. Files and logs are in [run](run/README.md).
+
 ## Next validation
 
 Freeze the receiver before recording a new, undisclosed five-letter word.

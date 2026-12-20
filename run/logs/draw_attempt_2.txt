@@ -1,0 +1,7 @@
+portrait20: measured 20 degree profile, no extra pressure. Check contact on this sheet.
+20 strokes, 0.38 m of line, picture 84 x 56 mm, x 229-313, y -28..28 mm
+pen-down height from 73.35 to 77.99 mm
+hidden message: 6 characters, 49 pauses including STOP; pen speed 7 mm/s; 4 frame sides are drawn to carry part of it
+portrait job failed. Inspect the arm and sheet before restarting
+
+[exited with code 0]

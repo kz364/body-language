@@ -1,0 +1,21 @@
+--- dry run
+[   0.1s] photo saved: ~/rua-sim/cloud-obs/flow_20261220_143713/photo.jpg
+[   0.2s] arm   portrait20: measured 20 degree profile, no extra pressure. Check contact on this sheet.
+[   0.2s] arm   1 strokes, 0.08 m of line, picture 84 x 56 mm, x 229-313, y -28..28 mm
+[   0.2s] arm   hidden message: 21 pauses including STOP: 9 in the picture, 12 on 2 frame sides, pen speed 14 mm/s; all fit
+[   0.2s] arm   preview: ~/rua-sim/cloud-obs/draw_frame/preview_frame.png
+[   0.2s] arm   frame 92 x 64 mm at x 225-317, y -32..32; 8 marks, legs 12.0 mm
+[   0.2s] arm   sheet x 150-360, y -148..148; gap to sheet edge: near 75, far 43, sides 117 mm
+[   0.4s] cloud asking gpt-image-2 for a caricature
+[  12.8s] cloud caricature saved: ~/rua-sim/cloud-obs/flow_20261220_143713/caricature.png
+[  12.8s] cloud usage, image (gpt-image-2): 1761 tokens in, 158 tokens out, 1919 total
+[  12.9s] cloud asking gpt-6.3-astra for at most 20 pen strokes
+[  52.0s] cloud usage, lines (gpt-6.3-astra): 2027 tokens in, 1792 tokens out, 3819 total
+[  52.0s] cloud 20 strokes ready: ~/rua-sim/cloud-obs/flow_20261220_143713/caricature.json (picture of them: ~/rua-sim/cloud-obs/flow_20261220_143713/strokes.png)
+[  52.2s] draw  portrait20: measured 20 degree profile, no extra pressure. Check contact on this sheet.
+[  52.2s] draw  20 strokes, 0.38 m of line, picture 84 x 56 mm, x 229-313, y -28..28 mm
+[  52.2s] draw  hidden message: 49 pauses including STOP: 8 in the picture, 41 on 4 frame sides, pen speed 7 mm/s; all fit
+[  52.2s] draw  preview: ~/rua-sim/cloud-obs/draw_caricature/preview_frame.png
+[  52.2s] draw  frame 92 x 64 mm at x 225-317, y -32..32; 8 marks, legs 12.0 mm
+[  52.2s] draw  sheet x 150-360, y -148..148; gap to sheet edge: near 75, far 43, sides 117 mm
+[  52.2s] done  dry run: nothing moved
