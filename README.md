@@ -2,9 +2,20 @@
 
 Can two agents communicate through a robot’s movements while it does its assigned work?
 
+## Hackathon demo
+
+Alice and Bob use a [shared timing language](DEMO.md). Five pauses during
+drawing convey one decimal digit. Bob receives only the phone_side video.
+The [communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
+contains the encoder and camera decoder. Hardware validation is pending.
+A future experiment will ask whether the agents can communicate without
+a shared codebook.
+
+## Earlier experiments
+
 Alice controls a simulated SO-101 arm through the [Hebbian RUA SDK](https://github.com/Hebbian-Robotics/rua). Bob sees a fixed side view. An evaluator draws the secret after any initial exchange and checks the answer against the physical result. In the fixed-route experiment the job specifies every waypoint in advance. Alice can change movement duration and pause before moves. A successful run requires the right message, completed work, and at most 20% extra elapsed time per job and across the full sequence.
 
-## Level 4 with live drawing instructions
+## Experimental Level 4 with live drawing instructions
 
 Read the [integration guide](LEVEL4.md) and [team rules](AGENTS.md). The
 [communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
