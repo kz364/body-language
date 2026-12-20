@@ -47,6 +47,14 @@ computer only.
 
 ## Hidden message
 
+For the longer, interruption-tolerant drawing CLI protocol, see
+[PACKETS.md](PACKETS.md). The web page uses the compact protocol.
+The portrait CLI now precomputes pen jobs, previews intermediate poses
+and sends untimed ink moves. The pace option controls spacing on this
+profile. Scheduled pauses happen between successful jobs. The planner
+first prefers lateral motion, then warns if the requested text needs
+less visible holds.
+
 Blank or omitted text sends **HI**. Every drawing message ends with a
 seven-pause STOP (reserved index 40, `LSLSSSS`). HI takes 21 pauses
 including STOP, or 11.7 seconds of programmed waits plus controller delays.
@@ -59,7 +67,7 @@ Calibration ticks carry no message.
 pauses per character, short (0.3 s) or long (1.2 s), the code in `shared_demo.py` at the repo root
 (`timing_code.py` mirrors it). `draw_strokes.py draw --message` cuts each stroke into separate jobs at the
 pause points and waits between them. Pauses go only where the pen runs straight on for 9 mm each side,
-after at least half a second of drawing.
+with spacing based on half a second at the reference pace.
 
 During a real run the page shows the letters as they are read back. That decoder (`timing_code.Decoder`)
 reads the arm's measured tool position, polled with `rua state`; it is not told the message. It is not the

@@ -32,6 +32,15 @@ wrist feed on the right. Record both continuously in the same take using
 Bob receives only the phone view. Add the wrist view in editing after
 decoding. Keep displayed pauses in real seconds even on a sped-up export.
 
+## Interrupted drawings
+
+Read the [logo take and observed errors](run/logo/README.md) and
+[packet handoff](rua-sim/PACKETS.md). Preserve the camera-only boundary.
+Do not count scheduled pauses as completed. A packet checkpoint belongs
+to the sender and never authorizes motion. Keep the near edge fixed when
+enlarging, validate additional reach away from the base, and check the
+actual lift before lateral travel.
+
 ## Current one-way demo
 
 Follow [DEMO.md](DEMO.md) first. Alice and Bob share the seven-hold alphabet

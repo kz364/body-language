@@ -13,6 +13,15 @@ feedback and zero-shot experiments in [LEVEL4.md](LEVEL4.md) are separate.
 There is no overhead cap in the current experiment. Report elapsed time
 and compare with an identical untimed drawing before claiming overhead.
 
+## Logo run and interruption recovery
+
+[Fresh-sheet attempt, anonymized telemetry and overlay videos](run/logo/README.md).
+The logo was drawn. The phone saw 42 candidates and read `I? THI`.
+The controller completed 47 of 84 waits before the far-side stop.
+Neither got through STOP. Keep sender timing separate from the phone
+readout. Use [packet mode](rua-sim/PACKETS.md) for the next supervised
+multi-drawing test after validating reach. The new code has offline tests only.
+
 ## Portrait contact update
 
 Read the [20° calibration and direction limits](rua-sim/CALIBRATION.md)

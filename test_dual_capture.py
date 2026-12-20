@@ -69,3 +69,29 @@ class Capture(unittest.IsolatedAsyncioTestCase):
                 await record_attempt(Missing(), Path(tmp)/"take", attempt,
                                      phone="front", wrist="arm")
             attempt.assert_not_called()
+
+    async def test_retry_only_brief_outage(self):
+        from dual_capture import record_attempt
+        from unittest.mock import patch
+
+        class Outage(Exception):
+            pass
+
+        class Camera:
+            calls = 0
+
+            async def camera_jpeg(self, camera):
+                if camera == "arm":
+                    self.calls += 1
+                    if self.calls <= 2:
+                        raise Outage()
+                return SimpleNamespace(jpeg=b"fresh")
+
+        async def run(check):
+            check()
+            return True
+
+        with TemporaryDirectory() as tmp, patch("dual_capture.CameraUnavailable", Outage):
+            result = await record_attempt(Camera(), Path(tmp)/"take", run,
+                                          phone="front", wrist="arm", fps=50)
+            self.assertTrue(result)

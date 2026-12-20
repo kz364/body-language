@@ -5,6 +5,12 @@ import math
 from pathlib import Path
 import time
 
+try:
+    from hebbian_rua.client.server_types import CameraUnavailable
+except ImportError:
+    # Recording with a test client doesn't need the SDK.
+    CameraUnavailable = ()
+
 
 async def record_views(client, folder, stop, ready, *, phone, wrist, fps=12):
     """Run as a monitored task beside the drawing job. No motion or session changes."""
@@ -21,8 +27,16 @@ async def record_views(client, folder, stop, ready, *, phone, wrist, fps=12):
         index = 0
         with (out / "timestamps").open("x") as log:
             while not stop.is_set():
-                start = time.monotonic()
-                frame = await client.camera_jpeg(camera)
+                # Retry a brief RUA stream outage only. Never duplicate a stale frame.
+                for retry in range(3):
+                    start = time.monotonic()
+                    try:
+                        frame = await client.camera_jpeg(camera)
+                        break
+                    except CameraUnavailable:
+                        if retry == 2:
+                            raise
+                        await asyncio.sleep(0.05)
                 end = time.monotonic()
                 if not frame.jpeg:
                     raise ValueError(f"Empty frame from {label}")

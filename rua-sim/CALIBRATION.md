@@ -1,5 +1,20 @@
 # SO-101 marker calibration · 20 December 2026
 
+## Execution checks after the logo run
+
+See the [measured errors](../run/logo/README.md). The nominal XY region
+bounds interpolation. It does not certify reliable travel at every point.
+Preserve the near edge for future enlargement and check increasing X
+before drawing. Do not press harder to compensate for an endpoint error.
+
+The portrait CLI uses untimed short ink moves capped at 5°/s. It checks
+the selected arm, holding state, interlocks, grip and measured tool XYZ
+at job boundaries. Start with the pen already raised. A lift below 85 mm
+or a tool error of 9 mm or more stops dispatch. These are operational
+checks from this setup, not force measurements. Never auto-resume after
+a stop. Verify position, pen clearance and control before recovery.
+The separate upright calibration workflow is unchanged.
+
 ## Drawing defaults
 
 The CLI, caricature workflow and web page use `portrait20` on
