@@ -16,67 +16,27 @@ ARM = os.environ.get("RUA_ARM", "host3-robot2-arm1")
 job = {"proc": None, "log": [], "started": time.time()}
 LOCK = threading.Lock()
 
-PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Caricature robot</title><style>
-:root{--bg:#f6f3ec;--ink:#1d2433;--mute:#6b7280;--line:#d9d3c5;--card:#fffdf8;--go:#24457a;--stop:#a8322b}
-*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}h1{font-size:22px;margin:0 0 4px}p.sub{margin:0 0 20px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}h2{font-size:15px;margin:0 0 10px}
-#drop{border:2px dashed var(--line);border-radius:8px;min-height:300px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);overflow:hidden;position:relative;cursor:pointer}
-#drop.over{border-color:var(--go);background:#eef2f9}#drop img,#drop video{max-width:100%;max-height:420px;display:block}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
-button.go{background:var(--go);color:#fff;border-color:var(--go)}button.stop{background:var(--stop);color:#fff;border-color:var(--stop)}
-button:disabled{opacity:.45;cursor:not-allowed}label{display:flex;gap:6px;align-items:center}input[type=number]{font:inherit;width:84px;padding:6px;border:1px solid var(--line);border-radius:6px}
-.warn{background:#fbf1dc;border:1px solid #e6cf99;border-radius:7px;padding:8px 10px;margin-top:12px;font-size:14px}
-pre{background:#161a22;color:#d7dce5;border-radius:8px;padding:12px;height:230px;overflow:auto;font:12.5px/1.45 ui-monospace,Menlo,monospace;margin:0;white-space:pre-wrap}
-.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.shots figure{margin:0}.shots img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
-figcaption{font-size:13px;color:var(--mute);margin-top:4px}#state{font-weight:600}
-</style></head><body><main>
-<h1>Caricature robot</h1><p class="sub">Drop a photo or take one, then run. The photo is sent to OpenAI to make the caricature.</p>
-<div class="grid">
-<section class="card"><h2>1. Photo</h2>
-<div id="drop" tabindex="0">Drop a photo here, or click to choose one</div>
-<input id="file" type="file" accept="image/*" hidden>
-<div class="row"><button id="cam">Use camera</button><button id="snap" disabled>Take photo</button><button id="clear" disabled>Clear</button></div>
-</section>
-<section class="card"><h2>2. Run</h2>
-<div class="row"><label>Paper near edge <input id="paper" type="number" value="150" min="100" max="250"> mm from the base</label></div>
-<div class="row"><label><input id="dry" type="checkbox" checked> Dry run (make the caricature and layout only; the arm does not move)</label></div>
-<div id="realbox" class="warn" hidden><label><input id="clearok" type="checkbox"> I have looked at the arm: nobody is near it, the marker is in the gripper and fresh paper is down.</label>
-<div style="margin-top:6px">The arm will mark the frame, then draw without stopping for a check of the touch heights.</div></div>
-<div class="row"><button id="run" class="go" disabled>Run</button><button id="stop" class="stop" disabled>Stop the arm</button><span id="state">Idle</span></div>
-<div class="shots" id="shots"></div>
-</section></div>
-<section class="card" style="margin-top:20px"><h2>Progress</h2><pre id="log">Nothing has run yet.</pre></section>
-</main><script>
-const $=id=>document.getElementById(id);let photo=null,stream=null;
-function show(url){photo=url;$('drop').innerHTML='';const i=new Image();i.src=url;$('drop').append(i);$('clear').disabled=false;gate()}
-function gate(){$('run').disabled=!photo||running||(!$('dry').checked&&!$('clearok').checked)}
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('snap').disabled=true}
-function load(f){if(!f||!f.type.startsWith('image/'))return;stopCam();const r=new FileReader();r.onload=()=>show(r.result);r.readAsDataURL(f)}
-$('drop').onclick=()=>{if(!stream)$('file').click()};$('file').onchange=e=>load(e.target.files[0]);
-$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');
-$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])};
-document.onpaste=e=>{const it=[...e.clipboardData.items].find(i=>i.type.startsWith('image/'));if(it)load(it.getAsFile())};
-$('cam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960}}});
- photo=null;$('drop').innerHTML='';const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.srcObject=stream;$('drop').append(v);$('snap').disabled=false;$('clear').disabled=false;gate()}
- catch(err){$('drop').textContent='Camera not available: '+err.message}};
-$('snap').onclick=()=>{const v=$('drop').querySelector('video');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);stopCam();show(c.toDataURL('image/jpeg',.92))};
-$('clear').onclick=()=>{stopCam();photo=null;$('drop').textContent='Drop a photo here, or click to choose one';$('clear').disabled=true;gate()};
-$('dry').onchange=()=>{$('realbox').hidden=$('dry').checked;gate()};$('clearok').onchange=gate;
-let running=false;
-$('run').onclick=async()=>{running=true;gate();$('shots').innerHTML='';
- const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo,paper:+$('paper').value,dry:$('dry').checked,clear:$('clearok').checked})});
- if(!r.ok){$('log').textContent=await r.text();running=false;gate()}};
-$('stop').onclick=async()=>{await fetch('/stop',{method:'POST'})};
-async function poll(){try{const s=await(await fetch('/status')).json();running=s.running;$('state').textContent=s.state;$('stop').disabled=!s.running;
- if(s.log.length){const l=$('log');const end=l.scrollTop+l.clientHeight>=l.scrollHeight-8;l.textContent=s.log.join('\n');if(end)l.scrollTop=l.scrollHeight}
- const have=new Set([...$('shots').querySelectorAll('img')].map(i=>i.dataset.k));
- for(const [k,cap,url] of s.images){if(have.has(k))continue;const f=document.createElement('figure');f.innerHTML=`<a href="${url}" target="_blank"><img data-k="${k}" src="${url}"></a><figcaption>${cap}</figcaption>`;$('shots').append(f)}
- gate()}catch(e){$('state').textContent='Server not reachable'}setTimeout(poll,1000)}poll();
-</script></body></html>"""
+PAGE = HERE / "flow_page.html"        # the page itself: edit it freely, it is re-read on every load
+CAMS = {}                             # camera name -> (time taken, jpeg bytes)
+CAM_LOCK = threading.Lock()
+def camera_frame(name):
+    """A recent frame from a RUA camera, at most 1.5 s old. One capture at a time."""
+    if not re.fullmatch(r"[A-Za-z0-9_]+", name): return None
+    with CAM_LOCK:
+        if name in CAMS and time.time() - CAMS[name][0] < 1.5: return CAMS[name][1]
+        d = OBS / "live" / name
+        subprocess.run(["rm", "-rf", str(d)]); subprocess.run([R, "observation", "--camera", name, "--output", str(d)], capture_output=True, timeout=20)
+        f = d / "000.jpg"
+        if not f.exists(): return None
+        data = f.read_bytes()
+        try:                                                        # phone cameras arrive lying on their side: stand them up
+            import io
+            from PIL import Image
+            im = Image.open(io.BytesIO(data))
+            if im.height > im.width:
+                buf = io.BytesIO(); im.rotate(90, expand=True).save(buf, "JPEG", quality=85); data = buf.getvalue()
+        except Exception: pass
+        CAMS[name] = (time.time(), data); return data
 
 def reader(p):
     for ln in p.stdout:
@@ -88,7 +48,7 @@ def images():
     out, m = [], re.search(r"photo\s+saved: (\S+)", text)
     if m:
         d = Path(m.group(1)).parent
-        for name, cap in (("caricature.png", "Caricature from OpenAI"), ("strokes.png", "Pen strokes")):
+        for name, cap in (("photo.jpg", "Photo"), ("caricature.png", "Caricature from OpenAI"), ("strokes.png", "Pen strokes")):
             if (d / name).exists(): out.append((name, cap, f"/file/{d.name}/{name}"))
     for key, cap, rel in (("layout", "Layout on the sheet", "draw_caricature/preview_frame.png"), ("marks", "Frame marks (touch heights)", "draw_frame/marks.jpg"),
                           ("ticks", "Frame marks, solid", "draw_frame/ticks.jpg")):
@@ -106,7 +66,16 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
         path = self.path.split("?")[0]
-        if path == "/": return self.send(200, PAGE, "text/html; charset=utf-8")
+        if path == "/": return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        if path == "/cameras":
+            r = subprocess.run([R, "camera", "list"], capture_output=True, text=True)
+            try: names = [c["name"] for c in json.loads(r.stdout) if c.get("available")]
+            except Exception: names = []
+            return self.send(200, json.dumps(names))
+        if path.startswith("/cam/"):
+            try: frame = camera_frame(path[5:])
+            except Exception: frame = None
+            return self.send(200, frame, "image/jpeg") if frame else self.send(503, "no frame", "text/plain")
         if path == "/status":
             p = job["proc"]; running = p is not None and p.poll() is None
             state = "Running" if running else "Idle" if p is None else "Finished" if p.returncode == 0 else "Stopped with an error (see progress)"

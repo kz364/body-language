@@ -1,0 +1,179 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot Artist in Residence</title><style>
+:root{color-scheme:dark;--wall:#141518;--wall2:#2a2b31;--ink:#ece8dd;--mute:#b9b4a6;--brass:#c9a961;--brass-hi:#ecd699;--brass-lo:#7d632b;--engrave:#1d1506;
+ --paper:#f6f2e8;--mat:#e6e1d3;--panel:#1b1c21;--edge:#4a4535;--rope:#8e1b2a;--rope-hi:#b8364a;
+ --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--wall)}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);overflow-x:hidden;
+ background:radial-gradient(ellipse 110% 620px at 50% 0,var(--wall2),var(--wall) 75%) no-repeat,var(--wall)}
+/* lamp light through venetian blinds, falling across the wall only */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:repeating-linear-gradient(172deg,rgba(255,238,200,.05) 0 16px,transparent 16px 40px);
+ -webkit-mask-image:radial-gradient(ellipse 55% 65% at 88% 12%,#000,transparent 72%);mask-image:radial-gradient(ellipse 55% 65% at 88% 12%,#000,transparent 72%)}
+main{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:34px 20px 64px}
+
+/* brass plaques */
+.brass{color:var(--engrave);border:1px solid #5b4720;border-radius:3px;
+ background:radial-gradient(circle at 9px 50%,#5b4720 0 2px,#f1dfa8 2.5px 3.5px,transparent 4px),radial-gradient(circle at calc(100% - 9px) 50%,#5b4720 0 2px,#f1dfa8 2.5px 3.5px,transparent 4px),
+  linear-gradient(170deg,var(--brass-hi),var(--brass) 38%,#a98a45 70%,#c4a55d);
+ box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -1px 0 rgba(0,0,0,.3) inset,0 6px 14px rgba(0,0,0,.55);text-shadow:0 1px 0 rgba(255,244,205,.55)}
+header{text-align:center;margin-bottom:34px}
+.title{display:inline-block;padding:16px 44px 15px;max-width:100%}
+.title small{display:block;font:600 12px/1.3 var(--serif);letter-spacing:.24em;text-transform:uppercase}
+h1{font:600 clamp(22px,3.4vw,34px)/1.15 var(--serif);letter-spacing:.08em;text-transform:uppercase;margin:5px 0 0}
+p.sub{margin:18px auto 0;max-width:62ch;color:var(--mute)}
+
+/* the hang: four framed works */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 26px;align-items:start}
+.work{position:relative;width:100%;max-width:440px;justify-self:center;min-width:0}
+.work::before{content:"";position:absolute;left:-10%;right:-10%;top:8px;height:78%;pointer-events:none;
+ background:radial-gradient(ellipse 58% 100% at 50% 0,rgba(255,232,180,.17),transparent 72%)}
+.lamp{position:relative;height:20px;z-index:2}
+.lamp::before{content:"";position:absolute;left:50%;top:7px;width:6px;height:13px;margin-left:-3px;background:linear-gradient(90deg,var(--brass-lo),var(--brass-hi),var(--brass-lo))}
+.lamp::after{content:"";position:absolute;left:27%;right:27%;top:0;height:9px;border-radius:5px;
+ background:linear-gradient(180deg,var(--brass-hi),var(--brass) 45%,var(--brass-lo));box-shadow:0 3px 10px 1px rgba(255,230,170,.5)}
+.frame{position:relative;z-index:1;padding:13px;border:1px solid #000;border-radius:2px;
+ background:linear-gradient(145deg,#3b3026,#17120d 38%,#40342a 62%,#120e0a);
+ box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),inset 0 0 0 3px rgba(201,169,97,.5),0 22px 30px -6px rgba(0,0,0,.75),0 2px 4px rgba(0,0,0,.6)}
+.mat{padding:clamp(14px,7%,30px);background:linear-gradient(180deg,#f1ecdf,var(--mat) 55%,#d5cfc0);
+ box-shadow:inset 0 0 0 1px rgba(201,169,97,.75),inset 0 3px 8px rgba(0,0,0,.45)}
+.stage{position:relative;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:14px;
+ font:italic 15px/1.4 var(--serif);color:#474234;background:var(--paper);border:2px solid transparent;box-shadow:0 0 0 1px #b4ad9a,inset 0 1px 5px rgba(0,0,0,.22)}
+.stage>img,.stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#drop{cursor:pointer;border:2px dashed #7f7866}
+#drop:hover{background:#fffaf0}
+#drop.over{border-color:#8a6a1c;background:#fff3cf;color:#2a2109}
+#drop.filled{border-color:transparent}
+#drop:focus-visible{outline:3px solid var(--brass-hi);outline-offset:3px}
+/* the robot camera is a 4:3 monitor in a dark mount, shown whole */
+.work.live .mat{background:linear-gradient(180deg,#26272c,#15161a);box-shadow:inset 0 0 0 1px rgba(201,169,97,.55),inset 0 3px 8px rgba(0,0,0,.6)}
+#robot{aspect-ratio:4/3;background:#07080a;color:#cfcabb;font:13px/1.4 var(--mono);box-shadow:0 0 0 1px #000,inset 0 0 18px rgba(0,0,0,.8)}
+.plaque{position:relative;z-index:1;width:min(100%,280px);margin:18px auto 0;padding:8px 22px 9px;text-align:center}
+h2{margin:0;font:600 15px/1.25 var(--serif);letter-spacing:.1em;text-transform:uppercase}
+.plaque h2 span{display:block;font-size:11px;letter-spacing:.22em;font-weight:600}
+.plaque p{margin:3px 0 0;font:italic 13.5px/1.3 var(--serif)}
+
+/* controls */
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.work .row{position:relative;z-index:1;justify-content:center}
+button,select,input[type=number]{font:inherit;color:var(--ink);background:#0f1013;border:1px solid #6b6247;border-radius:5px}
+button,select{padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:var(--brass-hi);background:#1d1e23}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+input[type=number]{width:84px;padding:6px}
+input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--brass);margin:0}
+button.go{background:linear-gradient(180deg,var(--brass-hi),var(--brass));color:var(--engrave);border-color:#5b4720;font-weight:700;padding:10px 26px;letter-spacing:.04em}
+button.go:hover:not(:disabled){background:linear-gradient(180deg,#f7e6b4,#d8b972);border-color:#fff3cf}
+button.stop{background:linear-gradient(180deg,#a82236,var(--rope));color:#fff;border-color:#e0a0aa;font-weight:700;padding:10px 22px;letter-spacing:.04em;box-shadow:0 0 0 2px rgba(142,27,42,.4)}
+button.stop:hover:not(:disabled){background:linear-gradient(180deg,#c02a41,#a01f30);border-color:#fff}
+
+/* velvet rope between the wall and the desk */
+.rope{display:flex;align-items:flex-start;height:46px;margin:44px 4px 30px}
+.rope i{position:relative;flex:0 0 10px;height:46px;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,var(--brass-lo),var(--brass-hi) 45%,var(--brass-lo))}
+.rope i::before{content:"";position:absolute;left:-4px;top:-9px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6e6b6,#8f7335 72%)}
+.rope svg{flex:1 1 0;min-width:0;height:36px;margin-top:3px;overflow:visible;filter:drop-shadow(0 5px 4px rgba(0,0,0,.55))}
+
+/* the desk: run controls and the wire log */
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.desk{min-width:0;background:linear-gradient(180deg,#202127,var(--panel));border:1px solid var(--edge);border-top:3px solid var(--brass);border-radius:4px;padding:16px 18px 18px;box-shadow:0 16px 30px -8px rgba(0,0,0,.7)}
+.desk>h2{color:var(--brass-hi);font-size:16px;padding-bottom:9px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.desk>h2 small{font:12px/1 var(--mono);letter-spacing:.08em;color:var(--mute);text-transform:none}
+.warn{color-scheme:light;margin-top:14px;padding:12px 14px;font-size:15px;line-height:1.4;color:#1c1403;background:#f4d98f;border:1px solid #fff0c0;border-left:8px solid var(--rope);border-radius:4px;box-shadow:0 0 0 3px rgba(244,217,143,.22)}
+.warn strong{display:block;font:700 12px/1.2 var(--serif);letter-spacing:.2em;text-transform:uppercase;color:#7a1220;margin-bottom:7px}
+.warn label{font-weight:600;flex-wrap:nowrap;align-items:flex-start}.warn input{accent-color:var(--rope);margin-top:2px}
+.warn div{margin-top:8px}
+.actions{margin-top:18px;gap:12px}
+.status{margin-left:4px;padding:8px 14px;border:1px solid var(--edge);border-radius:4px;background:#0b0c0e;font:13px/1.2 var(--mono);color:var(--mute)}
+#state{font-weight:700;font-size:15px;color:#fff}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;margin-top:16px}
+.shots figure{margin:0;min-width:0}
+.shots img{display:block;width:100%;background:#fff;border:5px solid #17120d;outline:1px solid rgba(201,169,97,.6);outline-offset:-4px;box-shadow:0 6px 12px rgba(0,0,0,.6)}
+.shots a:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px;display:block}
+.shots figcaption{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.laptop{margin-top:14px;padding:9px 9px 0;background:linear-gradient(180deg,#34353a,#1c1d21);border:1px solid #55565c;border-radius:10px 10px 0 0}
+.laptop::after{content:"";display:block;height:12px;margin:9px -16px 0;border-radius:2px 2px 9px 9px;background:linear-gradient(180deg,#6a6b71,#2a2b30);box-shadow:0 6px 10px rgba(0,0,0,.6)}
+pre{margin:0;height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:4px;border:1px solid #000;
+ background:#060708;color:#e6ebe1;font:13px/1.5 var(--mono);box-shadow:inset 0 0 26px rgba(0,0,0,.9)}
+
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){main{padding:24px 14px 48px}.tiles{grid-template-columns:minmax(0,1fr)}.title{padding:13px 26px}.rope .seg2{display:none}
+ .laptop::after{margin:9px -10px 0}.desk{padding:14px 14px 16px}.status{margin-left:0}}
+</style></head><body><main>
+<header><div class="title brass"><small>Caricatures in pen</small><h1>Robot Artist in Residence</h1></div>
+<p class="sub">Drop a photo or take one, then run. The photo is sent to OpenAI, which makes the caricature and its pen strokes. The arm then draws them on paper.</p></header>
+<div class="tiles">
+<section class="work"><div class="lamp" aria-hidden="true"></div>
+<div class="frame"><div class="mat"><div id="drop" class="stage" tabindex="0">Drop a photo here, or click to choose one</div></div></div>
+<input id="file" type="file" accept="image/*" hidden>
+<div class="plaque brass"><h2><span>Exhibit 1</span>Photo</h2><p>The sitter</p></div>
+<div class="row"><button id="cam">Use camera</button><button id="snap" disabled>Take photo</button><button id="clear" disabled>Clear</button></div>
+</section>
+<section class="work"><div class="lamp" aria-hidden="true"></div>
+<div class="frame"><div class="mat"><div id="caricature" class="stage">Appears here once OpenAI has drawn it</div></div></div>
+<div class="plaque brass"><h2><span>Exhibit 2</span>Caricature</h2><p>Made by OpenAI</p></div></section>
+<section class="work"><div class="lamp" aria-hidden="true"></div>
+<div class="frame"><div class="mat"><div id="lines" class="stage">The lines the arm will draw</div></div></div>
+<div class="plaque brass"><h2><span>Exhibit 3</span>Pen strokes</h2><p>The lines for the arm</p></div></section>
+<section class="work live"><div class="lamp" aria-hidden="true"></div>
+<div class="frame"><div class="mat"><div id="robot" class="stage">Robot camera</div></div></div>
+<div class="plaque brass"><h2><span>Exhibit 4</span>Robot camera</h2><p>Live view of the arm</p></div>
+<div class="row"><label>Camera <select id="camsel"></select></label></div></section>
+</div>
+<div class="rope" aria-hidden="true"><i></i>
+<svg viewBox="0 0 100 36" preserveAspectRatio="none"><path d="M0 5Q50 40 100 5" fill="none" stroke="#8e1b2a" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M0 3.6Q50 38.6 100 3.6" fill="none" stroke="#c4475a" stroke-width="2" opacity=".65" vector-effect="non-scaling-stroke"/></svg>
+<i></i>
+<svg class="seg2" viewBox="0 0 100 36" preserveAspectRatio="none"><path d="M0 5Q50 40 100 5" fill="none" stroke="#8e1b2a" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M0 3.6Q50 38.6 100 3.6" fill="none" stroke="#c4475a" stroke-width="2" opacity=".65" vector-effect="non-scaling-stroke"/></svg>
+<i class="seg2"></i></div>
+<div class="below">
+<section class="desk"><h2>Run</h2>
+<div class="row"><label>Paper near edge <input id="paper" type="number" value="150" min="100" max="250"> mm from the base</label></div>
+<div class="row"><label><input id="dry" type="checkbox" checked> Dry run (make the caricature and layout only; the arm does not move)</label></div>
+<div id="realbox" class="warn" hidden><strong>Real run: the arm will move</strong><label><input id="clearok" type="checkbox"> I have looked at the arm: nobody is near it, the marker is in the gripper and fresh paper is down.</label>
+<div>The arm will mark the frame, then draw without stopping for a check of the touch heights.</div></div>
+<div class="row actions"><button id="run" class="go" disabled>Run</button><button id="stop" class="stop" disabled>Stop the arm</button><span class="status">Status: <span id="state">Idle</span></span></div>
+<div class="shots" id="shots"></div>
+</section>
+<section class="desk"><h2>Progress <small>wire log</small></h2><div class="laptop"><pre id="log">Nothing has run yet.</pre></div></section>
+</div>
+</main><script>
+const $=id=>document.getElementById(id);let photo=null,stream=null,running=false;
+const EMPTY={drop:'Drop a photo here, or click to choose one',caricature:'Appears here once OpenAI has drawn it',lines:'The lines the arm will draw'};
+function put(id,url,key){const el=$(id);if(el.dataset.k===key)return;el.dataset.k=key;el.innerHTML='';const i=new Image();i.src=url;el.append(i);el.classList.add('filled')}
+function empty(id){const el=$(id);delete el.dataset.k;el.textContent=EMPTY[id];el.classList.remove('filled')}
+function show(url){photo=url;put('drop',url,url.slice(-40));$('clear').disabled=false;gate()}
+function gate(){$('run').disabled=!photo||running||(!$('dry').checked&&!$('clearok').checked)}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('snap').disabled=true}
+function load(f){if(!f||!f.type.startsWith('image/'))return;stopCam();const r=new FileReader();r.onload=()=>show(r.result);r.readAsDataURL(f)}
+$('drop').onclick=()=>{if(!stream)$('file').click()};$('file').onchange=e=>load(e.target.files[0]);
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])};
+document.onpaste=e=>{const it=[...e.clipboardData.items].find(i=>i.type.startsWith('image/'));if(it)load(it.getAsFile())};
+$('cam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960}}});
+ photo=null;const d=$('drop');delete d.dataset.k;d.innerHTML='';const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.srcObject=stream;d.append(v);$('snap').disabled=false;$('clear').disabled=false;gate()}
+ catch(err){$('drop').textContent='Camera not available: '+err.message}};
+$('snap').onclick=()=>{const v=$('drop').querySelector('video');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);stopCam();show(c.toDataURL('image/jpeg',.92))};
+$('clear').onclick=()=>{stopCam();photo=null;empty('drop');$('clear').disabled=true;gate()};
+$('dry').onchange=()=>{$('realbox').hidden=$('dry').checked;gate()};$('clearok').onchange=gate;
+$('run').onclick=async()=>{running=true;gate();$('shots').innerHTML='';empty('caricature');empty('lines');
+ const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo,paper:+$('paper').value,dry:$('dry').checked,clear:$('clearok').checked})});
+ if(!r.ok){$('log').textContent=await r.text();running=false;gate()}};
+$('stop').onclick=async()=>{await fetch('/stop',{method:'POST'})};
+async function poll(){try{const s=await(await fetch('/status')).json();running=s.running;$('state').textContent=s.state;$('stop').disabled=!s.running;
+ if(s.log.length){const l=$('log');const end=l.scrollTop+l.clientHeight>=l.scrollHeight-8;l.textContent=s.log.join('\n');if(end)l.scrollTop=l.scrollHeight}
+ const have=new Set([...$('shots').querySelectorAll('img')].map(i=>i.dataset.k));
+ for(const [k,cap,url] of s.images){
+  if(k==='caricature.png'){put('caricature',url,url);continue}
+  if(k==='strokes.png'){put('lines',url,url);continue}
+  if(k==='photo.jpg'||have.has(k))continue;
+  const f=document.createElement('figure');f.innerHTML=`<a href="${url}" target="_blank"><img data-k="${k}" src="${url}"></a><figcaption>${cap}</figcaption>`;$('shots').append(f)}
+ gate()}catch(e){$('state').textContent='Server not reachable'}setTimeout(poll,1000)}poll();
+// live robot camera: a fresh frame about every two seconds
+(async()=>{try{const names=await(await fetch('/cameras')).json();for(const n of names){const o=document.createElement('option');o.value=o.textContent=n;$('camsel').append(o)}
+ if(!names.length){$('robot').textContent='No robot camera available';return}
+ const img=new Image();let shown=false;
+ const next=()=>{const probe=new Image();probe.onload=()=>{img.src=probe.src;if(!shown){$('robot').innerHTML='';$('robot').append(img);$('robot').classList.add('filled');shown=true}setTimeout(next,2000)};
+  probe.onerror=()=>setTimeout(next,4000);probe.src='/cam/'+$('camsel').value+'?t='+Date.now()};next()}catch(e){$('robot').textContent='Robot camera not reachable'}})();
+</script></body></html>

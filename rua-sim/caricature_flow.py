@@ -27,12 +27,17 @@ R = os.environ.get("RUA_CLI", str(Path.home() / "rua/target/debug/rua"))
 ARM = os.environ.get("RUA_ARM", "host3-robot2-arm1")
 BOX = (0.15, 0.10)                 # the picture box at file scale, metres: 2:3 portrait, same shape as the image
 SIZE = "1024x1536"
-PROMPT = ("Redraw the person in this photo as a friendly caricature for a pen plotter. Head and shoulders, "
-          "filling the frame. Black outlines of even, medium thickness on a pure white background. "
-          "Use few, very long, flowing, continuous lines, as if drawn without lifting the pen: about 15 to 25 strokes in "
-          "total, and avoid short dashes, dots and broken lines. Exaggerate the most "
-          "distinctive features a little. No shading, no hatching, no solid black areas, no grey, no colour, "
-          "no text, no border, no background objects.")
+PROMPT = ("Redraw the person in this photo as a minimalist one-line-style caricature for a pen plotter. Head and "
+          "shoulders, filling the frame. Black outlines of even, medium thickness on a pure white background. "
+          "Use as few lines as possible: about 10 to 15 very long, flowing, continuous strokes in total, as if drawn "
+          "almost without lifting the pen. Keep only what makes the person recognisable and exaggerate it a little. "
+          "No wrinkles, no small details, no short dashes or dots, no shading, no hatching, no solid black areas, "
+          "no grey, no colour, no text, no border, no background objects.")
+LINES_PROMPT = ("This is a line caricature. Convert it into pen strokes for a pen plotter. Return ONLY JSON: "
+                '{"strokes": [[[x, y], ...], ...]} with x from 0 (left) to 1000 (right) and y from 0 (top) to 1500 (bottom), '
+                "matching the image. Follow the drawn lines closely. Use as few strokes as you can, at most %d: join lines "
+                "that meet into one long continuous stroke and leave out tiny details. Each stroke is a polyline with a "
+                "point every 15 to 30 units (closer on tight curves). Keep the face recognisable. No commentary.")
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 g = ap.add_mutually_exclusive_group(required=True)
@@ -42,9 +47,12 @@ ap.add_argument("--camera", default="front", help="RUA camera that photographs t
 ap.add_argument("--photo", help="use this photo instead of taking one")
 ap.add_argument("--rotate-photo", type=int, default=0, choices=(0, 90, 180, 270), help="turn the photo anticlockwise before sending it")
 ap.add_argument("--image", help="skip the cloud: trace this line drawing instead")
-ap.add_argument("--model", default=os.environ.get("CARICATURE_IMAGE_MODEL", "gpt-image-1"), help="OpenAI image model")
+ap.add_argument("--model", default=os.environ.get("CARICATURE_IMAGE_MODEL", "gpt-image-2"), help="OpenAI image model")
 ap.add_argument("--style", default="", help="extra instructions added to the caricature prompt")
-ap.add_argument("--max-strokes", type=int, default=80)
+ap.add_argument("--lines", choices=("openai", "trace"), default="openai",
+                help="who turns the caricature into pen strokes: an OpenAI model, or local tracing (also the fallback)")
+ap.add_argument("--lines-model", default=os.environ.get("CARICATURE_LINES_MODEL", "gpt-6.3-astra"))
+ap.add_argument("--max-strokes", type=int, default=20, help="fewer strokes draw faster and cleaner")
 ap.add_argument("--cal", nargs="+", help="X,Y,Ztouch for each mark: skip measuring and use these touch heights")
 ap.add_argument("--guess", nargs="+", help="X,Y,Z rough touch heights to start the fading marks from (passed to draw_strokes.py)")
 ap.add_argument("--no-ticks", action="store_true", help="do not redraw the marks solid")
@@ -92,6 +100,28 @@ def take_photo():
     im.thumbnail((1536, 1536)); im.save(OUT / "photo.jpg", quality=92)
     return OUT / "photo.jpg"
 
+def lines_from_openai(im):
+    """Ask an OpenAI model for the pen strokes of the caricature. Returns strokes in file coordinates (metres)."""
+    import io, math
+    from openai import OpenAI
+    buf = io.BytesIO(); im.convert("RGB").resize((1000, 1500)).save(buf, "PNG")
+    say("cloud", f"asking {a.lines_model} for at most {a.max_strokes} pen strokes")
+    res = OpenAI(timeout=400).responses.create(model=a.lines_model, input=[{"role": "user", "content": [
+        {"type": "input_text", "text": LINES_PROMPT % a.max_strokes},
+        {"type": "input_image", "image_url": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()}]}])
+    raw = json.loads(re.search(r"\{.*\}", res.output_text, re.S).group(0))["strokes"]
+    strokes = []
+    for st in raw:
+        pts = [(min(1000.0, max(0.0, float(x))), min(1500.0, max(0.0, float(y)))) for x, y in st]
+        if len(pts) >= 2: strokes.append([[round((1500 - y) / 1500 * BOX[0], 5), round((500 - x) / 1000 * BOX[1], 5)] for x, y in pts])
+    length = lambda st: sum(math.dist(p, q) for p, q in zip(st, st[1:]))
+    strokes = [st for st in strokes if length(st) >= 0.004]
+    if not strokes: raise ValueError("no usable strokes in the answer")
+    if len(strokes) > a.max_strokes:                                # keep the longest, in the order given
+        keep = set(sorted(range(len(strokes)), key=lambda i: -length(strokes[i]))[:a.max_strokes])
+        strokes = [st for i, st in enumerate(strokes) if i in keep]
+    return strokes
+
 # ---- 2a. cloud: photo -> line caricature -> strokes
 def generate(photo):
     if a.image: src = Path(a.image); say("cloud", f"tracing {src} (no cloud call)")
@@ -106,7 +136,11 @@ def generate(photo):
     if abs(im.width / im.height - BOX[1] / BOX[0]) > 0.02:          # any other shape: centre it on a 2:3 white page
         h = max(im.height, round(im.width * BOX[0] / BOX[1])); w = round(h * BOX[1] / BOX[0])
         page = Image.new("RGB", (w, h), "white"); page.paste(im.convert("RGB"), ((w - im.width) // 2, (h - im.height) // 2)); im = page
-    strokes, _ = vectorize.vectorize(im, BOX[0], max_strokes=a.max_strokes)
+    strokes = None
+    if a.lines == "openai" and os.environ.get("OPENAI_API_KEY"):
+        try: strokes = lines_from_openai(im)
+        except Exception as e: say("cloud", f"OpenAI lines failed ({str(e)[:120]}): tracing locally instead")
+    if strokes is None: strokes, _ = vectorize.vectorize(im, BOX[0], max_strokes=a.max_strokes)
     out = OUT / "caricature.json"; out.write_text(json.dumps(strokes))
     vectorize.preview(strokes, BOX, OUT / "strokes.png")
     say("cloud", f"{len(strokes)} strokes ready: {out} (picture of them: {OUT / 'strokes.png'})")
