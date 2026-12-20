@@ -68,6 +68,7 @@ for name in ("ticks", "draw"):
     d.add_argument("--press", type=float, default=0.9, help="how far below first touch to write, mm")
     d.add_argument("--range", dest="rng", type=int, nargs=2, metavar=("FROM", "TO"), help="draw only these stroke numbers")
     d.add_argument("--only", nargs="*", help="(ticks) mark names to redo")
+    d.add_argument("--message", help="(draw) hide this text in the pen's timing: seven short or long pauses per character (see timing_code.py)")
     d.add_argument("--border", action="store_true", help="(ticks) also join the marks into a full border")
 a = ap.parse_args()
 OUT = HERE / "cloud-obs" / ("draw_" + Path(a.strokes).stem); OUT.mkdir(parents=True, exist_ok=True)
@@ -191,7 +192,7 @@ def reachable(poses):
 def photo(tag):
     dd = OUT / tag
     subprocess.run(["rm", "-rf", str(dd)]); time.sleep(0.6)
-    subprocess.run([R, "observation", "--camera", "host3_arm18_wrist", "--output", str(dd)], capture_output=True)
+    subprocess.run([R, "observation", "--camera", os.environ.get("RUA_WRIST_CAMERA", "host3_arm18_wrist"), "--output", str(dd)], capture_output=True)
     return Image.open(dd / "000.jpg").convert("RGB")
 def pen_path(pts, zs, corners=()):
     """Pen down at pts[0], follow pts at heights zs (stopping at the indexes in corners), lift."""
@@ -206,6 +207,16 @@ def pen_path(pts, zs, corners=()):
     down = [P(x0, y0, a.up - (a.up - zs[0]) * i / 4) for i in (1, 2, 3)]
     upw = [P(x1, y1, zs[-1] + (a.up - zs[-1]) * i / 4) for i in (1, 2, 3)]
     return [step(P(x0, y0, a.up)), step(P(x0, y0, zs[0]), down, 7), *legs, step(P(x1, y1, a.up), upw, 7)]
+def pen_jobs(pts, zs, corners, holds):
+    """pen_path cut into separate jobs at the hold points: [(steps, seconds to wait afterwards), ...]."""
+    steps = pen_path(pts, zs, sorted({*corners, *holds}))
+    stops = sorted({*corners, *holds}) + [len(pts) - 1]              # steps[2 + k] ends at stops[k]
+    jobs, cur = [], steps[:2]
+    for k, i1 in enumerate(stops):
+        cur.append(steps[2 + k])
+        if i1 in holds: jobs.append((cur, holds[i1])); cur = []
+    jobs.append((cur + [steps[-1]], 0.0))
+    return jobs
 def fit(cal):
     c = np.array([[float(v) for v in s.split(",")] for s in cal])
     quad = len(c) >= 6
@@ -311,6 +322,11 @@ else:
         todo = [(n, s) for n, s in enumerate(strokes, 1) if lo <= n <= hi]
         bad = reachable([P(*p, z) for _, s in todo for p in s for z in (zf(*p), a.up)])
         if bad: sys.exit(f"unreachable: {bad[:6]}")
+        pending = []
+        if a.message:
+            import timing_code
+            pending = list(timing_code.symbols(a.message))
+            print(f"hidden message: {len(a.message)} characters, {len(pending)} pauses", flush=True)
         for n, s in todo:
             kept = [s[0]]
             for q in s[1:-1]:
@@ -322,6 +338,33 @@ else:
                 return abs(math.degrees((d + math.pi) % math.tau - math.pi))
             corners = [i for i in range(1, len(s) - 1) if turn(i) > 25]   # the server refuses sharp turns mid-move
             zs = [zf(*p) for p in s]
+            holds = {}
+            if pending:                                             # pauses for the hidden message, on straight-through points only
+                gap, since = 0.5 * a.pace, 0.0                      # half a second of drawing before every pause
+                along = [0.0]
+                for p0, p1 in zip(s, s[1:]): along.append(along[-1] + math.dist(p0, p1))
+                def straight(i, span=9.0):
+                    """The pen runs on for `span` mm both sides of point i without a stop or a real bend."""
+                    b0 = max((k for k in range(i) if along[i] - along[k] >= span), default=None)
+                    b1 = min((k for k in range(i + 1, len(s)) if along[k] - along[i] >= span), default=None)
+                    if b0 is None or b1 is None or any(b0 <= c <= b1 for c in corners): return False
+                    d = math.atan2(s[b1][1] - s[i][1], s[b1][0] - s[i][0]) - math.atan2(s[i][1] - s[b0][1], s[i][0] - s[b0][0])
+                    return abs(math.degrees((d + math.pi) % math.tau - math.pi)) < 18
+                for i in range(1, len(s) - 1):
+                    since += along[i] - along[i - 1]
+                    if pending and since >= gap and straight(i):
+                        holds[i] = timing_code.LONG if pending.pop(0) == "L" else timing_code.SHORT; since = 0.0
+            if holds:
+                for k, (job, wait) in enumerate(pen_jobs(s, zs, corners, holds)):
+                    ok, msg = run(job, f"Draw stroke {n}/{len(strokes)}, part {k + 1}")
+                    if not ok:
+                        print(f"  stroke {n}: part {k + 1} failed ({msg[-100:].strip()}); the hidden message is broken from here", flush=True)
+                        if not recover(): sys.exit("arm did not come back within a minute; stopping")
+                        pending.clear(); break
+                    time.sleep(wait)
+                else:
+                    print(f"stroke {n}/{len(strokes)}: ok, {len(holds)} pauses", flush=True)
+                continue
             ok, msg = run(pen_path(s, zs, corners), f"Draw stroke {n}/{len(strokes)}")
             if not ok and "require a stop" in msg:
                 print(f"  stroke {n}: server wants more stops; redrawing with a stop at every point", flush=True)
@@ -331,6 +374,7 @@ else:
                 if not recover(): sys.exit("arm did not come back within a minute; stopping")
                 run_retry(pen_path(s, zs, corners), f"Draw stroke {n}/{len(strokes)}")
             print(f"stroke {n}/{len(strokes)}: ok", flush=True)
+        if a.message: print("hidden message: all of it was sent" if not pending else f"hidden message: {len(pending)} pauses did NOT fit in the drawing", flush=True)
         # Wrist photos that together cover the picture: each sees about 45 mm ahead and 40 mm to each side.
         ny = max(1, math.ceil((Y1 - Y0) / 80)); nx = max(1, math.ceil((X1 - X0) / 45))
         tiles = []

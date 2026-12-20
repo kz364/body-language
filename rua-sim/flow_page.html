@@ -66,6 +66,10 @@ pre{margin:14px 0 0;height:280px;overflow:auto;white-space:pre-wrap;overflow-wra
 
 @media(max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:minmax(0,1fr);margin-top:64px;padding-top:44px}}
 @media(max-width:620px){main{padding:40px 18px 64px}header{margin-bottom:48px}.tiles{grid-template-columns:minmax(0,1fr);gap:48px}.desk{padding:20px 18px 22px}.status{margin-left:0;flex-basis:100%}}
+.decode{margin-top:18px;width:100%}.decode-h{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#5b5a55}
+.decode-letters{display:flex;flex-wrap:wrap;gap:5px;min-height:44px;margin-top:8px;font-family:Didot,"Bodoni 72","Bodoni MT","Hoefler Text",Garamond,Georgia,serif;font-size:28px;line-height:40px}
+.decode-letters span{display:inline-block;min-width:24px;text-align:center;border-bottom:1px solid #1f1e1b}.decode-letters span.sp{border-bottom-color:#cfcabd}.decode-letters span.tick{border:0;min-width:0;font-size:13px;letter-spacing:.1em;color:#7a786f;font-family:ui-monospace,Menlo,monospace}
+.decode-note{font-size:13px;color:#5b5a55;margin-top:6px}
 </style></head><body><main>
 <header><p class="kicker">Caricatures in pen</p><h1>Robot Artist in Residence</h1>
 <p class="sub">Drop a photo or take one, then run. The photo is sent to OpenAI, which makes the caricature and its pen strokes. The arm then draws them on paper.</p></header>
@@ -85,11 +89,13 @@ pre{margin:14px 0 0;height:280px;overflow:auto;white-space:pre-wrap;overflow-wra
 <section class="work">
 <div class="frame"><div id="robot" class="stage">Robot camera</div></div>
 <div class="cartel"><span class="no">4</span><h2>Robot camera</h2><p>Live view of the arm</p><p class="fr" lang="fr">Vue de l’atelier</p></div>
-<div class="row"><label>Camera <select id="camsel"></select></label></div></section>
+<div class="row"><label>Camera <select id="camsel"></select></label></div>
+<div class="decode"><div class="decode-h">Message read from the pen</div><div id="decoded" class="decode-letters" aria-live="polite"></div><div id="decodenote" class="decode-note">Letters appear here as the arm&rsquo;s pauses are read during a real run.</div></div></section>
 </div>
 <div class="below">
 <section class="desk"><h2>Run</h2>
 <div class="row"><label>Paper near edge <input id="paper" type="number" value="150" min="100" max="250"> mm from the base</label></div>
+<div class="row"><label>Hidden message <input id="message" type="text" maxlength="8" placeholder="optional, about 3 characters, e.g. HI" style="font:inherit;padding:6px 8px;min-width:0;width:16em;max-width:100%;border:1px solid #cfcabd;border-radius:0;background:#fff"></label></div>
 <div class="row"><label><input id="dry" type="checkbox" checked> Dry run (make the caricature and layout only; the arm does not move)</label></div>
 <div id="realbox" class="warn" hidden><strong>Real run: the arm will move</strong><label><input id="clearok" type="checkbox"> I have looked at the arm: nobody is near it, the marker is in the gripper and fresh paper is down.</label>
 <div>The arm will mark the frame, then draw without stopping for a check of the touch heights.</div></div>
@@ -118,7 +124,7 @@ $('snap').onclick=()=>{const v=$('drop').querySelector('video');const c=document
 $('clear').onclick=()=>{stopCam();photo=null;empty('drop');$('clear').disabled=true;gate()};
 $('dry').onchange=()=>{$('realbox').hidden=$('dry').checked;gate()};$('clearok').onchange=gate;
 $('run').onclick=async()=>{running=true;gate();$('shots').innerHTML='';empty('caricature');empty('lines');
- const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo,paper:+$('paper').value,dry:$('dry').checked,clear:$('clearok').checked})});
+ const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo,message:$('message').value.trim(),paper:+$('paper').value,dry:$('dry').checked,clear:$('clearok').checked})});
  if(!r.ok){$('log').textContent=await r.text();running=false;gate()}};
 $('stop').onclick=async()=>{await fetch('/stop',{method:'POST'})};
 async function poll(){try{const s=await(await fetch('/status')).json();running=s.running;$('state').textContent=s.state;$('stop').disabled=!s.running;
@@ -129,6 +135,7 @@ async function poll(){try{const s=await(await fetch('/status')).json();running=s
   if(k==='strokes.png'){put('lines',url,url);continue}
   if(k==='photo.jpg'||have.has(k))continue;
   const f=document.createElement('figure');f.innerHTML=`<a href="${url}" target="_blank"><img data-k="${k}" src="${url}"></a><figcaption>${cap}</figcaption>`;$('shots').append(f)}
+ if(s.decode){const d=s.decode,box=$('decoded'),key=d.text+'|'+d.partial;if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML='';for(const c of d.text){const sp=document.createElement('span');sp.textContent=c===' '?'\u00a0':c;if(c===' ')sp.className='sp';box.append(sp)}if(d.partial){const t=document.createElement('span');t.className='tick';t.textContent=d.partial.replace(/S/g,'\u00b7').replace(/L/g,'\u2013');box.append(t)}}$('decodenote').textContent=d.note}
  gate()}catch(e){$('state').textContent='Server not reachable'}setTimeout(poll,1000)}poll();
 // live robot camera: a fresh frame about every two seconds
 (async()=>{try{const names=await(await fetch('/cameras')).json();for(const n of names){const o=document.createElement('option');o.value=o.textContent=n;$('camsel').append(o)}

@@ -58,6 +58,7 @@ ap.add_argument("--guess", nargs="+", help="X,Y,Z rough touch heights to start t
 ap.add_argument("--no-ticks", action="store_true", help="do not redraw the marks solid")
 ap.add_argument("--press", type=float, default=0.8, help="how far below first touch to draw, mm")
 ap.add_argument("--min-z", type=float, help="lowest height the pen may be sent to (passed to draw_strokes.py)")
+ap.add_argument("--message", help="hide this text in the timing of the pen strokes (letters, digits, spaces; see timing_code.py)")
 ap.add_argument("--hands-clear", action="store_true", help="you have checked the cameras and nobody is near the arm: do not ask")
 ap.add_argument("--yes", action="store_true", help="accept the measured touch heights without asking")
 ap.add_argument("--dry-run", action="store_true", help="make the caricature and the layout picture; the arm does not move")
@@ -70,6 +71,10 @@ except ImportError:
     pass
 if not a.image and not os.environ.get("OPENAI_API_KEY"):
     sys.exit("No OpenAI key: set OPENAI_API_KEY, or put OPENAI_API_KEY=... in a .env file next to this script. Nothing was done.")
+if a.message:
+    import timing_code
+    try: timing_code.symbols(a.message)
+    except ValueError as e: sys.exit(f"hidden message: {e}. Nothing was done.")
 OUT = HERE / "cloud-obs" / time.strftime("flow_%Y%m%d_%H%M%S"); OUT.mkdir(parents=True, exist_ok=True)
 T0 = time.time(); LOCK = threading.Lock()
 def say(who, msg):
@@ -210,5 +215,5 @@ if not a.cal and not a.yes and sys.stdin.isatty():
     if typed.lower() == "no": sys.exit(f"stopped. To draw later: python draw_strokes.py {strokes} {' '.join(layout)} draw --cal {' '.join(cal)}")
     if typed: cal = typed.split()
 say("draw", "starting the picture")
-draw_strokes(strokes, "draw", "draw", "--cal", *cal, "--press", str(a.press))
+draw_strokes(strokes, "draw", "draw", "--cal", *cal, "--press", str(a.press), *(["--message", a.message] if a.message else []))
 say("done", f"everything is in {OUT}")

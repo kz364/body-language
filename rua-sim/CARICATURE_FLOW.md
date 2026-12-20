@@ -41,6 +41,26 @@ is on by default. A real run needs the box confirming the arm is clear, and then
 to check the touch heights. "Stop the arm" ends the run and sends `rua stop`. The page is served to this
 computer only.
 
+## Hidden message
+
+`--message TEXT` (or the "Hidden message" box on the page) hides text in the timing of the pen: seven
+pauses per character, short (0.3 s) or long (1.2 s), the code in `shared_demo.py` at the repo root
+(`timing_code.py` mirrors it). `draw_strokes.py draw --message` cuts each stroke into separate jobs at the
+pause points and waits between them. Pauses go only where the pen runs straight on for 9 mm each side,
+after at least half a second of drawing.
+
+During a real run the page shows the letters as they are read back. That decoder (`timing_code.Decoder`)
+reads the arm's measured tool position, polled with `rua state`; it is not told the message. It is not the
+phone-video receiver in `shared_demo.py`.
+
+Limits, as measured so far:
+- About 3 characters fit in a 20-stroke caricature at 120 x 80 mm (21 usable pause points).
+- The marker rests on the paper during each pause, so expect a dot at every pause.
+- Tested only on the local simulator and on synthetic motion. The drawing side sent every pause; the decoder
+  read synthetic motion correctly but on the simulator caught 11 of 14 pauses, because short pauses there
+  are barely longer than the arm's own brief stops. It has not been tried on the real arm; each run saves
+  the motion it saw to `cloud-obs/decoder_samples.json` so the thresholds can be set from real data.
+
 ## Long strokes
 
 The prompt asks for few, long, flowing lines, and `vectorize.py` joins lines that meet end to end,

@@ -13,7 +13,7 @@ HERE = Path(__file__).parent
 OBS = HERE / "cloud-obs"; OBS.mkdir(exist_ok=True)
 R = os.environ.get("RUA_CLI", str(Path.home() / "rua/target/debug/rua"))
 ARM = os.environ.get("RUA_ARM", "host3-robot2-arm1")
-job = {"proc": None, "log": [], "started": time.time()}
+job = {"proc": None, "log": [], "started": time.time(), "decoder": None, "message": False}
 LOCK = threading.Lock()
 
 PAGE = HERE / "flow_page.html"        # the page itself: edit it freely, it is re-read on every load
@@ -41,6 +41,23 @@ def camera_frame(name):
 def reader(p):
     for ln in p.stdout:
         with LOCK: job["log"].append(ln.rstrip())
+        if "starting the picture" in ln and job["message"] and job["decoder"] is None:
+            # read the hidden message back from the arm's motion while it draws; the decoder is not told the text
+            import timing_code
+            job["decoder"] = timing_code.Decoder()
+            threading.Thread(target=timing_code.watch, args=(job["decoder"], lambda: p.poll() is not None), daemon=True).start()
+    d = job["decoder"]
+    if d is not None:                                               # keep the motion record, for tuning the decoder
+        try: (OBS / "decoder_samples.json").write_text(json.dumps(d.s))
+        except Exception: pass
+
+def decode_state():
+    d = job["decoder"]
+    if d is None:
+        note = "Waiting for the drawing to start." if job["message"] and job["proc"] is not None and job["proc"].poll() is None else "Letters appear here as the arm's pauses are read during a real run."
+        return {"text": "", "partial": "", "note": note}
+    r = d.read()
+    return {"text": r["text"], "partial": r["partial"], "note": f"Read from the arm's measured motion: {len(r['pattern'])} pauses so far. A ? is a group that is not a character."}
 
 def images():
     """Pictures the run has produced so far, found from the paths it printed."""
@@ -80,7 +97,7 @@ class H(BaseHTTPRequestHandler):
             p = job["proc"]; running = p is not None and p.poll() is None
             state = "Running" if running else "Idle" if p is None else "Finished" if p.returncode == 0 else "Stopped with an error (see progress)"
             with LOCK: log = job["log"][-400:]
-            return self.send(200, json.dumps({"running": running, "state": state, "log": log, "images": images()}))
+            return self.send(200, json.dumps({"running": running, "state": state, "log": log, "images": images(), "decode": decode_state()}))
         if path.startswith("/file/"):
             f = (OBS / path[6:]).resolve()
             if OBS.resolve() in f.parents and f.is_file() and f.suffix in (".png", ".jpg"):
@@ -104,6 +121,9 @@ class H(BaseHTTPRequestHandler):
             photo = up / time.strftime(f"photo_%Y%m%d_%H%M%S.{'jpg' if m[1] == 'jpeg' else m[1]}"); photo.write_bytes(base64.b64decode(m[2]))
             cmd = [sys.executable, "-u", str(HERE / "caricature_flow.py"), "--paper", str(float(d.get("paper", 150))), "--photo", str(photo)]
             cmd += ["--dry-run"] if d.get("dry") else ["--hands-clear", "--yes"]
+            msg = re.sub(r"[^A-Za-z0-9 ]", "", str(d.get("message") or ""))[:24].strip()
+            if msg: cmd += ["--message", msg]
+            job["decoder"], job["message"] = None, bool(msg) and not d.get("dry")
             with LOCK: job["log"] = [f"--- {'dry run' if d.get('dry') else 'REAL RUN: the arm will move'}"]
             job["started"] = time.time()
             job["proc"] = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, cwd=HERE)
