@@ -13,6 +13,14 @@ feedback and zero-shot experiments in [LEVEL4.md](LEVEL4.md) are separate.
 There is no overhead cap in the current experiment. Report elapsed time
 and compare with an identical untimed drawing before claiming overhead.
 
+## Portrait contact update
+
+Read the [20° calibration and direction limits](rua-sim/CALIBRATION.md)
+before drawing. Near the arm, use local writing heights around 73.3–73.6
+mm for a short check. Favor inward travel. Outward snagging was reported
+on the previous sheet, and fresh outward probes produced only dots.
+The calibration does not change drawing defaults automatically.
+
 ## Integration
 
 - Drawing owns geometry, stroke order, motion limits and correction.

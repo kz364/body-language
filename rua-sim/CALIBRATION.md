@@ -1,5 +1,49 @@
 # SO-101 marker calibration · 20 December 2026
 
+## Portrait demo · 20° outward lean
+
+[33 fresh-sheet marks and wrist observations](portrait-20deg.csv).
+This setup reproduces the Lincoln RUA trace. The upright notes below
+belong to a different pose. Use these **commanded writing Z** values
+directly for local checks. Do not subtract a second press allowance or
+feed them to a first-touch plane fitter.
+
+| Nominal pen tip X, Y (mm) | Commanded tool Z (mm) | Result |
+| --- | ---: | --- |
+| 224, −32 and 225, +81 | 73.3 | Horizontal lines |
+| 221, −51 and 235, +98 | 73.3 | Inward lines with some bend |
+| 247, −7 | 73.4 | Horizontal line |
+| 249, +15 | 73.6 | Inward line |
+| 275, −80 and −61 | 76.0 | Horizontal and inward lines respectively |
+| 275, +65 | 76.3 | Inward line |
+| 325, −49 | 77.8 | Horizontal line |
+| 320, +66 | 78.8 | Horizontal line |
+
+**For the demo** favor isolated strokes drawn toward the arm (decreasing
+X). Reverse a simple outward path before assigning pauses if stroke order
+allows it. Lift between strokes. Four 4 mm outward probes gave dots, so
+there is no verified continuous outward setting. Avoid pressing harder to
+force a forward stroke. Stop on paper lift, skipping, a hooked line or
+marker movement. Recheck horizontal and inward lines on each new sheet.
+
+The earlier portrait requested about 69–70 mm near the base. The higher
+near values above left ink with less commanded penetration. At X 275 near
+Y 0 some horizontal marks were blank or faint even at Z 75–75.5. A single
+height or smooth plane is unreliable here. The samples cover the portrait
+region only. They do not establish a full-page force map. Ink was judged
+visually after lifting. A line indicates visible ink, not measured force
+or a guarantee against snagging.
+
+**Frame convention.** The CSV gives nominal tip centers, not tool XY.
+For a tip (x,y) use radial direction t = atan2(y, x − 38.8) and subtract
+71 sin(20°) × (cos t, sin t) from XY to obtain tool XY in mm. The
+orientation is Rz(t) Ry(−20°) applied to the down pose with 90° jaw yaw.
+The RUA history and these probes used commanded lift Z 90.72 mm.
+Recheck reach including lifts before execution. Camera inspection was
+unreachable at one close pose. The held gripper reading was about 0.0466.
+
+## Earlier upright setup
+
 **Upright ink confirmed locally. The full page is uncalibrated.** Do not use
 the following tool positions as `--cal` inputs. RUA reports the tool frame
 between the fingers. The marker tip extends beyond it.
