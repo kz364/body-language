@@ -13,8 +13,7 @@ Use only the phone_side stream for Bob. Keep wrist images, commanded targets,
 telemetry, credentials and the secret out of his process. No fallback cameras. Bob reports text or unclear locally. Never send a
 light, acknowledgement or retry request back to Alice in this demo.
 Use the existing drawing-owned RUA stream and maintain course corrections.
-Run `uv run --extra mujoco python -m unittest test_shared_demo` on the
-communication branch. Zero-shot Level 4 is a future experiment.
+Run `uv run --extra mujoco python -m unittest test_shared_demo` locally. Zero-shot Level 4 is a future experiment.
 
 For planned moves follow [the hardware handoff](DEMO.md#planned-strokes-on-the-physical-so-101).
 RUA solves IK. Use `planned_holds.play` with drawing-approved interior
@@ -38,7 +37,7 @@ Report tests run and any unverified assumptions in the PR.
 ## Drawing instructions flow through communication
 
 Read [Level 4](LEVEL4.md) before editing either side. Experimental code and
-tests live on [codex/level4-timing](https://github.com/kz364/body-language/tree/codex/level4-timing).
+tests are included on main.
 Communication owns `live_timing.py`, `pencil_camera.py` and their tests too.
 Choose the interface that matches the drawing controller.
 

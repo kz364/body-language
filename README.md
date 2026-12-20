@@ -9,10 +9,26 @@ See the [SO-101 marker calibration log](rua-sim/CALIBRATION.md) before drawing o
 Alice and Bob use a [shared timing language](DEMO.md). Seven pauses per character
 convey letters A–Z, spaces and digits. Bob receives only the phone_side video.
 Communication is one-way. Bob displays text or “unclear” locally.
-The [communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
-contains the encoder and camera decoder. Hardware validation is pending.
+[shared_demo.py](shared_demo.py) contains the encoder and camera decoder.
 A future experiment will ask whether the agents can communicate without
 a shared codebook.
+
+## Smiley with HI timing
+
+The [smiley planner](smiley.py) produces four strokes. Two semicircles carry ten holds in total, the eyes are unmodified and the mouth carries four holds. The encoded and plain versions share every target. The [shared code](DEMO.md) uses 0.3 s and 1.2 s requested pauses.
+
+![Planned smiley, generated offline](smiley-preview.png)
+
+Generate an **offline preview** with example coordinates in millimetres and pace in mm/s. These heights are placeholders for planning. Recalibrate contact and clearance with the actual grip and paper before physical use.
+
+```sh
+uv run --extra mujoco python smiley.py --cx 205 --cy 0 --radius 24 --up 82 --down 73 --pace 12 --message HI --out runs/proposal
+uv run --extra mujoco python -m unittest test_smiley test_shared_demo
+```
+
+The output includes a preview and a list of RUA move descriptions with requested dwell after each move. No connection or motion occurs. A supervised executor must handle reachability checks, camera monitoring, contact calibration and job completion. The preview does not demonstrate physical drawing or camera decoding.
+
+The hardware trial produced a recognizable smiley. Interruptions prevented a complete HI timing test. See the [physical trial notes](rua-sim/CALIBRATION.md#smiley-trial).
 
 ## Earlier experiments
 
@@ -21,7 +37,7 @@ Alice controls a simulated SO-101 arm through the [Hebbian RUA SDK](https://gith
 ## Experimental Level 4 with live drawing instructions
 
 Read the [integration guide](LEVEL4.md) and [team rules](AGENTS.md). The
-[communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
+[live timing filter](live_timing.py)
 supports corrected actions and an experimental filter for an existing RUA
 interactive job. It can request holds during approved movement without a
 complete drawing plan. This experiment tracks overhead without a cutoff.

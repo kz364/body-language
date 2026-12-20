@@ -4,9 +4,7 @@ Communication is one-way. Alice and Bob share a language before drawing begins. 
 the phone_side video** and its cadence. The message is in how the pencil moves.
 Zero-shot communication is future work.
 
-Use the [communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
-for [shared_demo.py](https://github.com/kz364/body-language/blob/codex/level4-timing/shared_demo.py)
-and its tests. The encoder and decoder are deterministic helpers for the
+Use [shared_demo.py](shared_demo.py) and [its tests](test_shared_demo.py). The encoder and decoder are deterministic helpers for the
 agents. Give both the same `shared_demo.CONTEXT`. Only Alice gets the secret.
 
 ## One-way alphabet

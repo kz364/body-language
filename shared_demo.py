@@ -131,7 +131,12 @@ def main():
     )
     parser.add_argument("jobs", nargs="+", type=Path)
     parser.add_argument("--fps", required=True, type=float)
-    parser.add_argument("--settling", type=float, default=0.0, help="Expected extra visible seconds per pause")
+    parser.add_argument(
+        "--settling",
+        type=float,
+        default=0.0,
+        help="Expected extra visible seconds per pause",
+    )
     args = parser.parse_args()
 
     def frames(folder):
