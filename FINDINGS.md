@@ -181,3 +181,23 @@ the 0.3/1.2 s sender waits for the comparison and skip poorly projected
 segments. Carry beats across tasks as needed. A change of phone angle,
 scale or cadence warrants another baseline. These two recordings do
 not establish an optimal duration or a general false positive rate.
+
+## Unframed OpenAI logo, 20 December
+
+The dense compact plan encoded IS THIS AGI and STOP in 84 waits on 12
+inward strokes. The real run completed ten strokes across three recordings.
+Controller timestamps recovered IS THIS AG and four more symbols (74 waits).
+The phone detected 42 candidate pauses and recovered no reliable letters.
+Neither channel received STOP. Both camera views were captured. The overlay
+cuts gaps between recordings and labels the two readouts separately.
+
+The first release shifted about 4.05 mm. Keeping commanded XY and angle
+fixed during release reduced the next two observed shifts to 2.24 and
+2.33 mm. The two later lift stops measured Z 81.03 and 81.60 mm against
+90.72 mm commanded. RUA briefly reported a fault after the second one.
+A subsequent supervised clearance-only move reached 84.79 mm with about
+4 mm lateral shift. No further strokes were sent. End tails remain unverified.
+
+The later 75 mm logo floor was tested offline only. It does not override
+tracking or sideways drift checks. Investigate pose-dependent sag and tool
+orientation before retrying. Tool Z is not measured tip clearance.

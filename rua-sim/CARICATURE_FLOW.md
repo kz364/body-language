@@ -107,3 +107,19 @@ shorter than 6 mm are dropped, so dots and tiny details (pupils, freckles) are l
   The marks, ticks and draw steps it calls are the ones used for the earlier Lincoln drawing, but the
   frame-style marks and the `--paper` fit have not been drawn on paper yet.
 - The photo of the person is sent to OpenAI.
+
+### Unframed logo
+
+From rua-sim, preview without moving the arm with
+`python draw_strokes.py openai-logo --paper 150 preview --dense-logo --message "IS THIS AGI"`.
+The 150 mm paper origin is specific to the trial. Verify placement on a new setup.
+The six curves split into twelve inward strokes. No border, registration marks
+or extra lines carry overflow. Check `logo-plan.json` for zero missing symbols.
+Dense mode is opt-in. It fits 84 pauses including STOP but short movements
+can disappear in the side view. Keep camera results separate from sender logs.
+
+End each portrait stroke before lifting. The lift keeps commanded XY and
+orientation fixed and rises at 4 degrees/s through steps of at most 3 mm.
+Check actual clearance and lateral displacement before the next travel.
+If a check fails, inspect the tool, grip, paper and current pose before
+planning any recovery. Do not replay a completed stroke.

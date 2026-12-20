@@ -245,3 +245,12 @@ RUA rejected a timed move with no travel, then rejected a timed curved
 segment in a separate run. Short straight segments and pauses between
 jobs completed the remaining drawing. The interrupted timing cannot
 validate communication.
+
+### Unframed logo exception after the ten-stroke trial
+
+The initial clearance check stays at 85 mm. For openai-logo only, when
+checking a known 90.72 mm raised target, the separate height floor is
+75 mm. The unchanged XYZ error limit requires measured Z strictly above
+81.72 mm even with perfect XY tracking. Sideways shift during lift must
+still be under 4 mm. Commanded travel height, ink heights and other
+drawings are unchanged. This change has only been checked offline.

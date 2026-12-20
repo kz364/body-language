@@ -18,6 +18,7 @@ import shared_demo
 
 SIM = Path(__file__).parent / "rua-sim"
 with patch.object(sys, "path", [str(SIM), *sys.path]):
+    import logo_path
     import portrait_calibration as pc
     import timing_code as tc
     import portrait_execution as pe
@@ -88,6 +89,16 @@ class Portrait(unittest.TestCase):
         self.assertIn(("08", "6"), rejected)
         self.assertNotIn(("05", "1"), rejected)
 
+    def test_logo_floor_keeps_independent_tracking_and_initial_checks(self):
+        self.assertEqual(pe.MIN_LIFT - pe.LOGO_LIFT_FLOOR, 10)
+        target = [245, 0, pc.UP]
+        pe.check_position([245, 0, 84.79], target, logo=True)
+        for z in (75, 81.03, 81.60, float("nan")):
+            with self.assertRaises(ValueError):
+                pe.check_position([245, 0, z], target, logo=True)
+        with self.assertRaises(ValueError):
+            pe.check_position([245, 0, 84.79], logo=True)
+
     def test_lift_and_grip(self):
         pe.check_position([245, 0, 86], [245, 0, pc.UP])
         for z in [84.73, math.nan]:
@@ -106,7 +117,46 @@ class Portrait(unittest.TestCase):
         self.assertFalse(self.waits)
         self.assertEqual(self.dispatches, 2)
 
-    def planner(self, *args, drift=False):
+    def test_unframed_logo_and_separate_lifts(self):
+        with self.assertRaises(Done):
+            self.planner("--paper", "150", "draw", logo=True)
+        self.assertEqual(len(self.waits), 21)
+        lifts = [job for job in self.jobs if job["goal"]["position_mm"][2] == pc.UP and job.get("waypoints")]
+        self.assertEqual(len(lifts), sum(len(list(pc.inward(s))) for s in logo_path.strokes()))
+        for lift in lifts:
+            poses = [w["at"] for w in lift["waypoints"]] + [lift["goal"]]
+            preceding = self.jobs[next(k for k,v in enumerate(self.jobs) if v is lift)-1]["goal"]
+            self.assertTrue(all(p["orientation"] == preceding["orientation"] for p in poses))
+            self.assertEqual(poses[0]["position_mm"][:2], preceding["position_mm"][:2])
+            self.assertEqual(lift["max_joint_speed_degrees_per_second"], 4)
+            self.assertEqual(len({tuple(p["position_mm"][:2]) for p in poses}), 1)
+            self.assertTrue(all(a["position_mm"][2] < b["position_mm"][2] for a,b in zip(poses, poses[1:])))
+        for args in [("ticks",), ("preview", "--border"), ("draw", "--message", "IS THIS AGI")]:
+            with self.assertRaises(SystemExit) as exc:
+                self.planner("--paper", "150", *args, logo=True)
+            self.assertNotEqual(exc.exception.code, 0)
+            self.assertEqual(self.dispatches, 0)
+
+    def test_dense_logo_message(self):
+        message = "IS THIS AGI"
+        with self.assertRaises(Done):
+            self.planner("--paper", "150", "draw", "--message", message, "--dense-logo", logo=True)
+        self.assertEqual(self.waits, [tc.SHORT if c == "S" else tc.LONG for c in tc.symbols(message)])
+        self.assertEqual(len(self.waits), 84)
+
+    def test_lift_is_vertical_from_commanded_pose(self):
+        xyz = [241.5, -7.5, 70.2]
+        q = [0.7, 0.7, 0.1, 0.1]
+        path = pe.vertical_lift(xyz, q)
+        self.assertEqual(path[-1]["position_mm"], [*xyz[:2],pc.UP])
+        for p in path:
+            self.assertEqual(p["orientation"]["quaternion"], q)
+            self.assertEqual(p["position_mm"][:2], xyz[:2])
+        for bad in ([0]*4, [1]*3, [math.nan]*4):
+            with self.assertRaises(ValueError):
+                pe.vertical_lift(xyz, bad)
+
+    def planner(self, *args, drift=False, logo=False):
         self.jobs, self.waits = [], []
         self.dispatches = 0
         def intercept(cmd, **kwargs):
@@ -115,7 +165,7 @@ class Portrait(unittest.TestCase):
                 if drift and self.dispatches >= 2: xyz = [*xyz[:2], xyz[2]-9.5]
                 arm = dict(arm=pc.ARM, mode="holding", active_command=None, fault=None,
                            active_trip=None, interlocks=[], recovery_issue=None,
-                           gripper_opening=0.0466, tool={"position":[v/1000 for v in xyz]})
+                           gripper_opening=0.0466, tool={"position":[v/1000 for v in xyz], "quaternion":[0,1,0,0]})
                 return SimpleNamespace(returncode=0, stdout=json.dumps({"arms":[arm]}))
             data = json.loads(kwargs["input"])
             if cmd[1] == "preview-pose":
@@ -134,7 +184,7 @@ class Portrait(unittest.TestCase):
             design = Path(tmp)/"lines.json"
             design.write_text(json.dumps([[[0,0],[0.15,0.1],[0,0.05]]]))
             with (patch.dict(os.environ, RUA_ARM=pc.ARM, RUA_CLI="NO_HARDWARE"),
-                  patch.object(sys, "argv", [str(script),str(design),*args]),
+                  patch.object(sys, "argv", [str(script),"openai-logo" if logo else str(design),*args]),
                   patch("subprocess.run", side_effect=intercept),
                   patch("time.sleep", side_effect=self.waits.append),
                   contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())):

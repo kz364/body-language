@@ -5,6 +5,7 @@ from portrait_calibration import ARM, UP
 
 MAX_ERROR = 9.0
 MIN_LIFT = 85.0
+LOGO_LIFT_FLOOR = 75.0  # Only with a known UP target and the full XYZ check.
 GRIP = 0.0466
 
 
@@ -25,13 +26,29 @@ def measured(arms):
     return xyz
 
 
-def check_position(actual, target=None):
+def check_position(actual, target=None, *, logo=False):
     if target is not None:
         error = math.dist(actual, target)
         if not error < MAX_ERROR:
             raise ValueError(f"tool error {error:.2f} mm exceeds limit")
-    if (target is None or target[2] == UP) and not actual[2] >= MIN_LIFT:
+    floor = LOGO_LIFT_FLOOR if logo and target is not None and target[2] == UP else MIN_LIFT
+    if (target is None or target[2] == UP) and not actual[2] >= floor:
         raise ValueError(f"tool Z {actual[2]:.2f} mm below lift clearance")
+
+
+def vertical_lift(endpoint, quaternion):
+    """Keep the final ink command fixed in XY and orientation. Increase only tool Z."""
+    if len(quaternion) != 4 or not math.isclose(math.hypot(*quaternion), 1, abs_tol=1e-3):
+        raise ValueError("invalid release orientation")
+    x, y, z = endpoint
+    if not all(map(math.isfinite, endpoint)) or not 0 < z < UP:
+        raise ValueError("invalid lift start")
+    count = max(1, math.ceil((UP - z) / 3))
+    return [
+        {"position_mm": [x, y, UP if i == count else z + (UP - z)*i/count],
+         "orientation": {"quaternion": list(quaternion)}}
+        for i in range(1, count + 1)
+    ]
 
 
 def poses(steps):

@@ -24,7 +24,7 @@ LEG_MM, FADE = 12.0, 0.2          # mark length; a fading stroke lowers 0.2 mm p
 PX_PER_MM = {"y": 1.7, "x": 2.5}  # rough wrist-photo scale for a mark running across / away from the tip
 
 ap = argparse.ArgumentParser()
-ap.add_argument("strokes")
+ap.add_argument("strokes", help="JSON drawing or openai-logo for the unframed logo")
 ap.add_argument("--area", type=float, nargs=2, metavar=("X0", "X1"), help="x range of the picture on paper, mm")
 ap.add_argument("--paper", type=float, metavar="NEAR_X",
                 help="fit the picture as large as possible on a sheet whose near edge is NEAR_X mm from the base axis "
@@ -65,8 +65,16 @@ for name in ("ticks", "draw"):
     if name == "draw":
         d.add_argument("--no-message", action="store_true", help="explicit untimed control drawing")
 for mode in (pv, d):
+    mode.add_argument("--dense-logo", action="store_true", help="allow closer pauses on logo curves")
     mode.add_argument("--packet-state", metavar="NAME", help="send numbered packets across drawings, with a private checkpoint")
 a = ap.parse_args()
+logo = a.strokes == "openai-logo"
+if logo:
+    if a.mode not in ("preview", "draw") or getattr(a, "border", False) or a.box or a.profile != "portrait20":
+        ap.error("openai-logo uses portrait20 with no frame, box or registration marks")
+    a.margin = 0
+if getattr(a, "dense_logo", False) and (not logo or a.packet_state or a.no_message):
+    ap.error("--dense-logo requires the unframed logo and compact message")
 tx = None
 if a.mode in ("preview", "draw"):
     if getattr(a, "no_message", False):
@@ -108,7 +116,11 @@ else:
 
 OUT = HERE / "cloud-obs" / ("draw_" + Path(a.strokes).stem); OUT.mkdir(parents=True, exist_ok=True)
 
-raw = json.loads(Path(a.strokes).read_text())
+if logo:
+    import logo_path
+    raw = logo_path.strokes()
+else:
+    raw = json.loads(Path(a.strokes).read_text())
 xs = [p[0] for s in raw for p in s]; ys = [p[1] for s in raw for p in s]
 U, V = (max(xs) - min(xs)) * 1000, (max(ys) - min(ys)) * 1000      # picture height and width at file scale, mm
 ymid0 = (max(ys) + min(ys)) / 2
@@ -125,10 +137,13 @@ def fit_paper(rot):
     if portrait:
         fx0, px1 = max(fx0, pc.XMIN), min(px1, pc.XMAX)
         half_y = min(half_y, pc.YMAX - abs(a.y_center))
+    if logo:
+        # Preserve the supervised nominal center and scale when the sheet permits.
+        fx0 = max(fx0, 270 - dx/2)
     def ok(k):
         fx1, fy = fx0 + dx * k + 2 * a.margin, dy * k / 2 + a.margin
         return fx1 <= px1 and fy <= half_y and math.hypot(fx1, abs(a.y_center) + fy) <= a.reach[1]
-    lo, hi = 0.0, 5.0
+    lo, hi = 0.0, 1.0 if logo else 5.0
     for _ in range(40):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if ok(mid) else (lo, mid)
@@ -183,6 +198,8 @@ for mk in marks:
     mk["at"] = ((ax + bx) / 2, (ay + by) / 2)
 border = [[(FX0, FY0), (FX0, FY1)], [(FX0, FY1), (FX1, FY1)], [(FX1, FY1), (FX1, FY0)], [(FX1, FY0), (FX0, FY0)]]
 
+if logo:
+    marks, border = [], []
 if portrait:
     try:
         for path in [*strokes, *border]:
@@ -217,8 +234,9 @@ def feedback(target):
     if r.returncode:
         sys.exit("Cannot verify RUA state. Inspect the arm before resuming.")
     try:
-        actual = pe.measured(json.loads(r.stdout)["arms"])
-        pe.check_position(actual, target)
+        arms = json.loads(r.stdout)["arms"]
+        actual = pe.measured(arms)
+        pe.check_position(actual, target, logo=logo)
     except (ValueError, TypeError, KeyError) as exc:
         sys.exit(f"Drawing stopped. {exc}. Inspect the marker before resuming.")
     return actual
@@ -226,17 +244,29 @@ def feedback(target):
 def run(steps, why):
     global last_target
     if portrait:
-        # Do not join a lift to a sideways inspection move, or travel to a descent.
+        # Check the final ink position separately before sending the lift.
         start = 0
         for i, item in enumerate(steps):
             goal = item["arms"][ARM]["goal"]["position_mm"]
-            if goal[2] != pc.UP and i != len(steps)-1:
+            next_up = i+1 < len(steps) and steps[i+1]["arms"][ARM]["goal"]["position_mm"][2] == pc.UP
+            if goal[2] != pc.UP and not next_up and i != len(steps)-1:
                 continue
-            feedback(last_target)
-            ok, msg = dispatch(steps[start:i+1], why)
+            moves = steps[start:i+1]
+            lifting = goal[2] == pc.UP and last_target is not None and last_target[2] != pc.UP
+            if lifting:
+                if start != i or goal[:2] != last_target[:2] or not item["arms"][ARM].get("waypoints"):
+                    sys.exit("Lateral travel requested before a verified lift")
+                # Use measured positions to detect drift, not as new command targets.
+                # Changing XY or angle while the tip is loaded can drag it through the ink.
+                origin = actual if i > 0 else feedback(last_target)
+            else:
+                feedback(last_target)
+            ok, msg = dispatch(moves, why)
             if not ok: return False, msg
             last_target = goal
             actual = feedback(goal)
+            if lifting and math.dist(actual[:2], origin[:2]) >= 4:
+                sys.exit("Lateral tool error at clearance height. Inspect the arm before resuming.")
             print("RUA endpoint", json.dumps(dict(goal_mm=goal, tool_mm=actual)), flush=True)
             start = i+1
         return True, ""
@@ -305,7 +335,13 @@ def pen_path(pts, zs, corners=()):
     (x0, y0), (x1, y1) = pts[0], pts[-1]
     down = [P(x0, y0, a.up - (a.up - zs[0]) * i / 4) for i in (1, 2, 3)]
     upw = [P(x1, y1, zs[-1] + (a.up - zs[-1]) * i / 4) for i in (1, 2, 3)]
-    return [step(P(x0, y0, a.up)), step(P(x0, y0, zs[0]), down, 7), *legs, step(P(x1, y1, a.up), upw, 7)]
+    if portrait:
+        end = P(x1, y1, zs[-1])
+        lift = pe.vertical_lift(end["position_mm"], end["orientation"]["quaternion"])
+        up = step(lift[-1], lift[:-1], speed=4)
+    else:
+        up = step(P(x1, y1, a.up), upw, 7)
+    return [step(P(x0, y0, a.up)), step(P(x0, y0, zs[0]), down, 7), *legs, up]
 def pen_jobs(pts, zs, corners, holds):
     """pen_path cut into separate jobs at the hold points: [(steps, seconds to wait afterwards), ...]."""
     jobs = []
@@ -372,6 +408,18 @@ def plan_message(picture, message):
             sys.exit("No straight lateral stroke of at least 63.5 mm available for a packet")
         print(f"packet mode: {tx.sent} previously completed, {len(remaining)} deferred to later drawings")
         return plan, "".join(remaining)
+    if logo and a.dense_logo:
+        paths = [prep(s) for s in picture]
+        pending = list(timing_code.symbols(message))
+        plan = []
+        for (pts, corners), slots in zip(paths, logo_path.dense_slots(paths), strict=True):
+            holds = {}
+            for i in sorted(slots):
+                if not pending: break
+                holds[i] = timing_code.LONG if pending.pop(0) == "L" else timing_code.SHORT
+            plan.append((pts, corners, holds))
+        print("Dense logo holds can be difficult to distinguish in the side view.")
+        return plan, pending
     initial = a.pace
     for lateral in ([True, False] if portrait else [False]):
         for pace in (initial, 10.0, 7.0, 5.0):
@@ -383,7 +431,7 @@ def plan_message(picture, message):
                 if len(plan) >= len(picture) and not pending: break
                 pts, corners = prep(st)
                 holds = {}
-                for i in pause_points(pts, corners, lateral=lateral):
+                for i in pause_points(pts, corners, span=5.5 if logo else 9.0, lateral=lateral):
                     if not pending: break
                     holds[i] = timing_code.LONG if pending.pop(0) == "L" else timing_code.SHORT
                 plan.append((pts, corners, holds))
@@ -454,8 +502,13 @@ if a.mode == "preview":
         for i_path, (pts, _, holds) in enumerate(plan):
             if i_path >= len(strokes): dr.line([px(q) for q in pts], fill=(30, 40, 70), width=sc)
             for i in holds: dr.ellipse([px(pts[i])[0] - 5, px(pts[i])[1] - 5, px(pts[i])[0] + 5, px(pts[i])[1] + 5], fill=(190, 60, 50))
+    if logo:
+        if not a.message:
+            plan = [prep(s) + ({},) for s in strokes]
+            left = []
+        (OUT / "logo-plan.json").write_text(json.dumps({"paths": plan, "missing": len(left)}))
     im.save(OUT / "preview_frame.png"); print("preview:", OUT / "preview_frame.png")
-    print(f"frame {FX1 - FX0:.0f} x {FY1 - FY0:.0f} mm at x {FX0:.0f}-{FX1:.0f}, y {FY0:.0f}..{FY1:.0f}; {len(marks)} marks, legs {leg:.1f} mm")
+    if not logo: print(f"frame {FX1 - FX0:.0f} x {FY1 - FY0:.0f} mm at x {FX0:.0f}-{FX1:.0f}, y {FY0:.0f}..{FY1:.0f}; {len(marks)} marks, legs {leg:.1f} mm")
     if a.paper is not None:
         print(f"sheet x {a.paper:.0f}-{a.paper + a.paper_size[0]:.0f}, y {a.y_center - a.paper_size[1] / 2:.0f}..{a.y_center + a.paper_size[1] / 2:.0f}; "
               f"gap to sheet edge: near {FX0 - a.paper:.0f}, far {a.paper + a.paper_size[0] - FX1:.0f}, sides {a.paper_size[1] / 2 - max(abs(FY0 - a.y_center), abs(FY1 - a.y_center)):.0f} mm")
@@ -521,6 +574,7 @@ else:
         if a.message:
             print(f"hidden message: {len(a.message)} characters, {pause_count} pauses including STOP; pause spacing based on {a.pace:g} mm/s"
                   + (f"; {len(plan) - len(todo)} frame sides are drawn to carry part of it" if len(plan) > len(todo) else ""), flush=True)
+            if pending and logo: sys.exit("Message does not fit the logo alone. Nothing was drawn.")
             if pending and not tx: sys.exit(f"hidden message: {len(pending)} pauses do not fit even with the frame. Nothing was drawn; use a shorter message.")
             bad = reachable([P(*p, z) for s, _, _ in plan[len(todo):] for p in s for z in (zf(*p), a.up)])
             if bad: sys.exit(f"frame unreachable: {bad[:6]}")
