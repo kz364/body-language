@@ -102,3 +102,20 @@ ambiguous symbols and any drift. Use the same plain plan to measure overhead.
    The rainbow run saved only two local wrist stills. RUA Cloud provides
    session downloads only after the shared session ends. Never disconnect
    a teammate to get footage. Label any interim stills explicitly.
+
+### Blossom preparation
+
+[blossom.py](blossom.py) is an offline single-marker approximation of the
+[OpenAI Blossom](https://openai.com/brand/). Six strokes carry 77 holds,
+including two encoded spaces. The 50 mm plan requests 51.9 seconds of
+holds. The robot was occupied during planning. No physical result or
+camera decode has been established. The smallest eligible projected
+movement is only about 2 mm in the lateral axis. Check the new framing
+and tracking noise before relying on this density.
+
+For the next supervised attempt, use [record_attempt](dual_capture.py)
+around the drawing callback. It waits for five local frames in each
+folder before invoking the callback. Call the supplied capture check
+before every batch in addition to motion and operator checks. Verify
+the current starting pose and recalibrate if the grip or sheet changed.
+Do not reuse a previous session's starting coordinates.

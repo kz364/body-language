@@ -37,3 +37,43 @@ async def record_views(client, folder, stop, ready, *, phone, wrist, fps=12):
     async with asyncio.TaskGroup() as tasks:
         tasks.create_task(capture(phone, "phone_side"))
         tasks.create_task(capture(wrist, "wrist"))
+
+
+async def record_attempt(client, folder, run, *, phone, wrist, fps=12, timeout=6):
+    """Keep both feeds active around one supervised attempt.
+
+    The drawing owner checks clearance before dispatch. Call check_capture()
+    before each batch. A capture failure must not cancel an in-flight move.
+    """
+    stop, ready = asyncio.Event(), asyncio.Event()
+    path = Path(folder)
+    recorder = asyncio.create_task(record_views(client, path, stop, ready,
+                                                phone=phone, wrist=wrist, fps=fps))
+
+    def check_capture():
+        if recorder.done():
+            recorder.result()
+            raise RuntimeError("Capture stopped")
+        for label in ("phone_side", "wrist"):
+            log = path / label / "timestamps"
+            if time.time() - log.stat().st_mtime > 1:
+                raise RuntimeError(f"Stale {label} recording")
+
+    try:
+        deadline = time.monotonic() + timeout
+        while not ready.is_set() or not all((path / label / "00004.jpg").exists()
+                                            for label in ("phone_side", "wrist")):
+            if recorder.done():
+                recorder.result()
+                raise RuntimeError("Capture stopped before first batch")
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Both views must be recording before dispatch")
+            await asyncio.sleep(.05)
+        check_capture()
+        result = await run(check_capture)
+        await asyncio.sleep(.5)
+        check_capture()
+        return result
+    finally:
+        stop.set()
+        await asyncio.wait_for(recorder, timeout)

@@ -32,3 +32,40 @@ class Capture(unittest.IsolatedAsyncioTestCase):
     async def test_refuse_same_feed(self):
         with self.assertRaises(ValueError):
             await record_views(None, None, None, None, phone="front", wrist="front")
+
+    async def test_warmup(self):
+        from dual_capture import record_attempt
+
+        class Camera:
+            async def camera_jpeg(self, name):
+                return SimpleNamespace(jpeg=b"frame")
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "take"
+
+            async def attempt(check):
+                check()
+                for name in ("phone_side", "wrist"):
+                    self.assertTrue((path / name / "00004.jpg").exists())
+                return "done"
+
+            result = await record_attempt(Camera(), path, attempt, phone="front",
+                                          wrist="arm", fps=50)
+            self.assertEqual(result, "done")
+
+    async def test_no_dispatch_on_missing_feed(self):
+        from dual_capture import record_attempt
+        from unittest.mock import AsyncMock
+
+        class Missing:
+            async def camera_jpeg(self, name):
+                if name == "arm":
+                    raise RuntimeError("no wrist")
+                return SimpleNamespace(jpeg=b"frame")
+
+        with TemporaryDirectory() as tmp:
+            attempt = AsyncMock()
+            with self.assertRaises(ExceptionGroup):
+                await record_attempt(Missing(), Path(tmp)/"take", attempt,
+                                     phone="front", wrist="arm")
+            attempt.assert_not_called()
