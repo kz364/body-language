@@ -3,6 +3,7 @@
 For today’s [shared-code demo](DEMO.md), use the streaming filter below with
 `shared_demo.encode` and the phone_side-only `Receiver`. The zero-shot prompts
 and model-based composition in this document are reserved for future work.
+The demo is one-way. Skip all light, feedback and retry logic below.
 
 The [implementation branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
 contains the experimental modules and tests referenced here. Work from that

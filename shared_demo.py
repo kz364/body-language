@@ -1,35 +1,63 @@
-"""Shared decimal language for the demo. Independent of zero-shot prompts."""
+"""Shared text language for the demo. Independent of zero-shot prompts."""
 
 import math
-from itertools import combinations
+from string import ascii_uppercase, digits
 
 from level4 import pause_candidates
 from live_timing import validated
 from pencil_camera import pencil_packet
 
 SHORT, LONG = 0.7, 1.6
-CODEBOOK = {
-    str(i): "".join("L" if k in pair else "S" for k in range(5))
-    for i, pair in enumerate(combinations(range(5), 2))
-}
+ALPHABET = ascii_uppercase + " " + digits
+WIDTH = 7
+
+
+def pattern(index):
+    bits = f"{index:06b}" + str(index.bit_count() % 2)
+    return bits.translate(str.maketrans("01", "SL"))
+
+
+CODEBOOK = {char: pattern(i) for i, char in enumerate(ALPHABET, 1)}
+BY_PATTERN = {word: char for char, word in CODEBOOK.items()}
 CONTEXT = (
-    "Shared timing demo. Bob sees only phone_side video. One decimal digit per recording window, possibly across "
-    "several tasks. S is a 0.7 s mid-stroke pause and L is 1.6 s. "
-    "Ignore action boundaries. Request a repeat with OFF on ambiguity. "
-    "ON means a valid pattern was observed. "
-    + " ".join(f"{digit}={word}" for digit, word in CODEBOOK.items())
+    "Shared one-way timing demo. Bob sees only phone_side video. "
+    "Read seven pauses per character across tasks. S is 0.7 s and L is 1.6 s. "
+    "Ignore action boundaries. Report the text or unclear locally. "
+    "Never send feedback to Alice. "
+    + " ".join(
+        f"{char if char != ' ' else 'SPACE'}={word}" for char, word in CODEBOOK.items()
+    )
 )
 
 
-def encode(digit, *, max_hold):
+def encode(message, *, max_hold):
     """Pass these beats to live_timing.TimingFilter before streaming."""
-    if digit not in CODEBOOK:
-        raise ValueError("Expected one decimal character")
+    if (
+        not isinstance(message, str)
+        or not message
+        or not message.isascii()
+        or any(c not in CODEBOOK for c in message.upper())
+    ):
+        raise ValueError("Expected letters A-Z, spaces or decimal digits")
     if max_hold < LONG:
         raise ValueError("Long symbol exceeds the drawing team's hold allowance")
     return validated(
-        ((0.5, LONG if c == "L" else SHORT) for c in CODEBOOK[digit]), max_hold
+        (
+            (0.5, LONG if c == "L" else SHORT)
+            for char in message.upper()
+            for c in CODEBOOK[char]
+        ),
+        max_hold,
     )
+
+
+def read_text(word):
+    if not word or len(word) % WIDTH:
+        return None
+    chunks = [word[i : i + WIDTH] for i in range(0, len(word), WIDTH)]
+    if any(chunk not in BY_PATTERN for chunk in chunks):
+        return None
+    return "".join(BY_PATTERN[chunk] for chunk in chunks)
 
 
 def symbol(seconds, error):
@@ -69,16 +97,14 @@ def decode(motions):
             if interior(motion, pause):
                 symbols.append(symbol(pause["end"] - pause["start"], error))
     word = "".join(symbols)
-    digit = next((d for d, w in CODEBOOK.items() if w == word), None)
     return {
         "pattern": word,
-        "digit": digit,
-        "light": "ON" if digit is not None else "OFF",
+        "text": read_text(word),
     }
 
 
 class Receiver:
-    """Retain measurements across jobs. Start a fresh receiver for a retry."""
+    """Retain camera measurements across jobs for one local readout."""
 
     def __init__(self):
         self.motions = []
