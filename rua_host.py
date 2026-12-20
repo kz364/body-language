@@ -17,7 +17,7 @@ CONFIG = RUA / "examples/mujoco_sim/server.json"
 
 
 @contextmanager
-def simulation(marker=False):
+def simulation(marker=False, *, sorting=False):
     if json.loads(CONFIG.read_text()) != {
         "arms": {"arm": {"profile": "profiles/single.toml", "profile_arm": "arm"}},
         "controllers": {"main": {"arms": ["arm"], "deployment": {"mode": "simulator"}}},
@@ -107,6 +107,7 @@ def simulation(marker=False):
                             "--socket-directory",
                             work,
                             *(["--marker"] if marker else []),
+                            *(["--sorting"] if sorting else []),
                         ]
                     )
                 url = re.search(

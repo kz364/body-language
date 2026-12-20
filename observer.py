@@ -100,7 +100,9 @@ def main():
             with Image.open(file) as image:
                 yield image
 
-    result = measure(images(), args.fps)
+    from uncertainty import annotate
+
+    result = annotate(measure(images(), args.fps), args.fps)
     if not result["samples"]:
         parser.error("No frame-*.png files")
     if args.csv:

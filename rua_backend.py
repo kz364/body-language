@@ -48,6 +48,8 @@ def track(image, points):
 
 
 class RuaBackend(Sandbox):
+    sorting = False
+
     def __init__(self, vision="raw", trail=True, grid=40, radius=0.08, fps=5):
         super().__init__(trail, grid, radius, fps)
         if vision not in ("oracle", "raw", "augmented"):
@@ -64,7 +66,7 @@ class RuaBackend(Sandbox):
 
     async def start(self):
         url, telemetry = self.stack.enter_context(
-            simulation(self.vision == "augmented")
+            simulation(self.vision == "augmented", sorting=self.sorting)
         )
         self.camera = telemetry.with_name("scene.camera.sock")
         self.client = await self.stack.enter_async_context(RuaClient(server=url))

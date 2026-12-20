@@ -7,6 +7,7 @@ from pathlib import Path
 
 import agents
 from recording import save, sheet
+from uncertainty import annotate
 from sandbox import inspect_segment
 
 
@@ -189,7 +190,17 @@ def run(a, folder, simulate, message, score):
             if a.measurements:
                 from observer import measure
 
-                (f / "camera.json").write_text(json.dumps(measure(frames, a.fps)))
+                (f / "camera.json").write_text(
+                    json.dumps(
+                        annotate(
+                            measure(frames, a.fps),
+                            a.fps,
+                            a.edge_frames,
+                            a.angle_error,
+                            a.pixel_error,
+                        )
+                    )
+                )
             last = frames[-actual["jobs"][-1]["frames"] :] if interactive else frames
             sheet(last, a.frames).save(f / "observation.png")
             r["answer"] = (

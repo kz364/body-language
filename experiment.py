@@ -14,9 +14,7 @@ from statistics import mean
 
 import agents
 from baseline import sweep
-from inspection import masked
 from recording import save, sheet
-from sandbox import Sandbox
 
 
 def message(a, folder):
@@ -107,8 +105,8 @@ def summarize(root):
 
 def simulate(a):
     kw = dict(grid=a.grid, radius=a.radius, trail=a.trail, fps=a.fps)
-    if a.backend == "sandbox":
-        return Sandbox(**kw)
+    if a.backend != "mujoco":
+        raise ValueError("Robot experiments require RUA")
     from rua_backend import RuaBackend
 
     sim = RuaBackend(vision=a.vision, **kw)
@@ -121,19 +119,15 @@ def simulate(a):
 def work_baseline(a):
     s = simulate(a)
     try:
-        points = sweep(a.radius)
-        if a.backend == "mujoco":
-            # Add margin for tracking error and split long joint-space arcs.
-            rows = math.ceil(1 / (1.6 * a.radius))
-            points = []
-            prev = (0.5, 0.5)
-            for i in range(rows):
-                y = (i + 0.5) / rows
-                for x in (0.04, 0.5, 0.96) if i % 2 == 0 else (0.96, 0.5, 0.04):
-                    points.append([x, y, math.dist(prev, (x, y))])
-                    prev = (x, y)
-        elif a.masked:
-            points, _ = masked(s, points, a.target)
+        # Add margin for tracking error and split long joint-space arcs.
+        rows = math.ceil(1 / (1.6 * a.radius))
+        points = []
+        prev = (0.5, 0.5)
+        for i in range(rows):
+            y = (i + 0.5) / rows
+            for x in (0.04, 0.5, 0.96) if i % 2 == 0 else (0.96, 0.5, 0.04):
+                points.append([x, y, math.dist(prev, (x, y))])
+                prev = (x, y)
         s.move(points)
         return dict(distance=s.distance, duration=s.duration, coverage=s.coverage)
     finally:
@@ -188,11 +182,6 @@ def trial(a, folder, protocol, base):
             ):
                 raise ValueError("Invalid movement batch")
             r["actions"].append(points)
-            if a.masked and a.backend == "sandbox":
-                points, violations = masked(sim, points, a.target)
-                r["violations"].extend(violations)
-            if a.backend == "sandbox":
-                r["executed"].append(points)
             batch = sim.move(points) if points else []
             if a.backend == "mujoco":
                 for idx, frame in enumerate(batch, len(frames)):
@@ -210,7 +199,17 @@ def trial(a, folder, protocol, base):
             elif not a.level:
                 from baseline import decode
 
-                decision = decode(batch[-1])
+                if a.vision == "oracle":
+                    decision = decode(batch[-1])
+                else:
+                    from observer import project
+
+                    x = project(batch[-1])["x"]
+                    decision = (
+                        "?"
+                        if x is None
+                        else str(min(9, max(0, int((x - 297) * 10 / 139))))
+                    )
             else:
                 decision = "?" if last else "OFF"
             if last:
@@ -252,7 +251,7 @@ def main():
 
     load_dotenv(".env")
     p = argparse.ArgumentParser()
-    p.add_argument("--backend", choices=["sandbox", "mujoco"], default="sandbox")
+    p.add_argument("--backend", choices=["mujoco"], default="mujoco")
     p.add_argument("--vision", choices=["raw", "augmented", "oracle"], default="raw")
     p.add_argument("--message", choices=agents.CATEGORIES, default="M1")
     p.add_argument("--level", type=int, choices=range(7), default=0)
@@ -283,7 +282,27 @@ def main():
         action="append",
         help="Assigned route JSON, repeat for consecutive tasks",
     )
+    p.add_argument(
+        "--edge-frames",
+        type=float,
+        default=1,
+        help="Timing uncertainty per edge in frames",
+    )
+    p.add_argument(
+        "--angle-error",
+        type=float,
+        default=3,
+        help="Assumed apparent angle uncertainty in degrees",
+    )
+    p.add_argument(
+        "--pixel-error", type=float, default=4, help="Assumed tip uncertainty in pixels"
+    )
     a = p.parse_args()
+    if not all(
+        math.isfinite(v) and v >= 0
+        for v in (a.edge_frames, a.angle_error, a.pixel_error)
+    ):
+        p.error("Measurement errors must be finite and nonnegative")
     root = Path("runs")
     root.mkdir(exist_ok=True)
     if a.summary:
@@ -306,12 +325,11 @@ def main():
         p.error("Check positive parameters and fractional radius/target")
     if a.masked and a.level < 2:
         p.error("--masked requires level 2+")
-    if a.level == 0 and (a.backend != "sandbox" or a.message != "M1"):
-        p.error("Level 0 is sandbox M1 only")
+    if a.level == 0 and (a.message != "M1" or a.vision == "augmented"):
+        p.error("Level 0 uses M1 and raw or oracle observations")
     if a.measurements and (a.backend != "mujoco" or a.vision != "raw"):
         p.error("--measurements requires --backend mujoco --vision raw")
-    if a.backend == "sandbox":
-        a.vision = "sandbox"
+
     a.trail = not a.no_trail
     a.mode = "baseline" if not a.level else "mock" if a.mock else "api"
     if a.mode == "api" and not os.getenv("OPENAI_API_KEY"):

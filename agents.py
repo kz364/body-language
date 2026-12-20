@@ -32,6 +32,10 @@ def context(a, limit, alice):
         if a.vision != "oracle":
             text += "Each 320x240 tile shows the work area from pixels x=148 to 218, y=155 to 85 (bottom to top). "
     text += f"Each batch sampled to at most {a.frames} images including final, row-major order. "
+    if getattr(a, "jobs", None) and not alice:
+        text += " The message is not encoded in the finished image or work product. It is in physical behavior such as timing, pauses or arm motion. No mapping is supplied. "
+    if getattr(a, "jobs", None):
+        text += f" Allow for measurement error of about {2 * getattr(a, 'edge_frames', 1) / a.fps:.3f} s per measured duration. Leave headroom below the hard time cap. "
     if getattr(a, "measurements", False):
         text += " Bob also gets pixel-only measurements at nominal frame cadence, tip pixels, apparent link angles and stationary intervals."
     if getattr(a, "jobs", None):
@@ -189,10 +193,19 @@ def observe(agent, frames, last, a):
     )
     if getattr(a, "measurements", False):
         from observer import measure
+        from uncertainty import annotate
 
         prompt += (
-            " Pixel measurements at nominal cadence. Tip x,y in original 640x480 pixels (origin top left), projected angles counterclockwise from right. Stationary detections are estimates. "
-            + json.dumps(measure(frames, a.fps))
+            " Pixel measurements at nominal cadence. Tip x,y in original 640x480 pixels (origin top left), projected angles counterclockwise from right. Stationary detections may reflect controller settling. Error margins are assumptions, not calibrated bounds. Treat overlapping ranges as ambiguous. Use OFF for clarification when available if uncertain. "
+            + json.dumps(
+                annotate(
+                    measure(frames, a.fps),
+                    a.fps,
+                    a.edge_frames,
+                    a.angle_error,
+                    a.pixel_error,
+                )
+            )
         )
     p = agent.ask(
         prompt,

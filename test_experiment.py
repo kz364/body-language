@@ -62,6 +62,7 @@ class Tests(unittest.TestCase):
             patch.dict(os.environ, OPENAI_API_KEY="test"),
             patch("openai.OpenAI") as api,
             patch("experiment.message", secret),
+            patch("experiment.simulate", side_effect=lambda a: Sandbox()),
         ):
             api.return_value.responses.create.side_effect = response
             old = os.getcwd()

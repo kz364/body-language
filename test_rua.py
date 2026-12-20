@@ -63,3 +63,40 @@ class Sim(unittest.TestCase):
             self.assertAlmostEqual(arm.distance, 0.5)
             self.assertAlmostEqual(arm.duration, 1.0)
             self.assertGreater(arm.coverage, 0.05)
+
+
+@unittest.skipUnless(importlib.util.find_spec("hebbian_rua"), "requires RUA")
+class SortContracts(unittest.IsolatedAsyncioTestCase):
+    async def test_refused_grasp_never_executes(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+
+        from rua_sort import PreviewRefused, Sorter
+
+        sim = Sorter.__new__(Sorter)
+        sim.arm = AsyncMock()
+        sim.arm.preview_poses.return_value = SimpleNamespace(
+            results=[SimpleNamespace(answer=PreviewRefused.model_construct())]
+        )
+        with self.assertRaises(RuntimeError):
+            await sim.goto([200, 10], 0.064)
+        sim.arm.run_job.assert_not_called()
+
+    async def test_outside_table(self):
+        from rua_sort import Sorter
+
+        sim = Sorter.__new__(Sorter)
+        with self.assertRaises(ValueError):
+            await sim.goto([20, 0], 0.064)
+
+    def test_no_sandbox_fallback(self):
+        from types import SimpleNamespace
+
+        from experiment import simulate
+
+        with self.assertRaises(ValueError):
+            simulate(
+                SimpleNamespace(
+                    backend="sandbox", grid=40, radius=0.08, trail=False, fps=5
+                )
+            )

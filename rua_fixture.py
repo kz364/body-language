@@ -37,6 +37,52 @@ def measured_plant(model, data, arms, socket_directory, *, after_step):
 if __name__ == "__main__":
     fixture.serve_plants = measured_plant
     fixture.overview_camera = side_camera
+    if "--sorting" in sys.argv:
+        sys.argv.remove("--sorting")
+        import random
+        import tempfile
+        import xml.etree.ElementTree as ET
+
+        def sorting_camera(configs):
+            camera = side_camera(configs)
+            camera.lookat[:] = [0.16, 0, 0.092]
+            camera.distance = 0.55
+            camera.azimuth = 40
+            camera.elevation = -25
+            return camera
+
+        fixture.overview_camera = sorting_camera
+        build = fixture.build_scene
+
+        def sorting_scene(configs, settings):
+            # The fixture owns the hidden object locations. The client gets camera pixels.
+            xml = ET.parse(settings.environment)
+            world = xml.getroot().find("worldbody")
+            rng = random.SystemRandom()
+            ys = [rng.uniform(-0.06, -0.035), rng.uniform(0.035, 0.06)]
+            rng.shuffle(ys)
+            for y, (name, color) in zip(
+                ys, [("red", "1 .04 .04 1"), ("green", ".04 1 .05 1")]
+            ):
+                body = ET.SubElement(
+                    world, "body", name=name, pos=f"{rng.uniform(0.19, 0.23)} {y} .019"
+                )
+                ET.SubElement(body, "freejoint")
+                ET.SubElement(
+                    body,
+                    "geom",
+                    type="box",
+                    size=".012 .012 .019",
+                    mass=".012",
+                    rgba=color,
+                    friction="1.2 .005 .0001",
+                )
+            with tempfile.TemporaryDirectory() as tmp:
+                file = Path(tmp) / "sort.xml"
+                xml.write(file)
+                return build(configs, settings.model_copy(update={"environment": file}))
+
+        fixture.build_scene = sorting_scene
     if "--marker" in sys.argv:
         sys.argv.remove("--marker")
         original = fixture.build_scene
