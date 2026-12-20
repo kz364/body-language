@@ -195,7 +195,7 @@ if a.dry_run:
         frame = OUT / "frame.json"; frame.write_text(json.dumps([[[0, 0], [BOX[0], 0]]]))
         fc = ex.submit(draw_strokes, frame, "arm", "preview")
         strokes, _ = fg.result(), fc.result()
-    draw_strokes(strokes, "draw", "preview")
+    draw_strokes(strokes, "draw", "preview", *(["--message", a.message] if a.message else []))
     say("done", "dry run: nothing moved"); sys.exit(0)
 
 mode = arm_ready()

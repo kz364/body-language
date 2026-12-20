@@ -54,7 +54,11 @@ reads the arm's measured tool position, polled with `rua state`; it is not told 
 phone-video receiver in `shared_demo.py`.
 
 Limits, as measured so far:
-- About 3 characters fit in a 20-stroke caricature at 120 x 80 mm (21 usable pause points).
+- A 20-stroke caricature at 120 x 80 mm has about 21 usable pause points (3 characters). The drawing step
+  makes sure the whole message fits without touching the caricature: pauses that do not fit in the picture
+  go on the sides of the frame, which are then drawn as part of the picture, and if that is still not
+  enough the pen is slowed so pauses sit closer together. "EAST 9PM" (56 pauses) fits this way; `preview
+  --message` shows where every pause goes (red dots) and nothing is drawn if a message cannot fit.
 - The marker rests on the paper during each pause, so expect a dot at every pause.
 - Tested only on the local simulator and on synthetic motion. The drawing side sent every pause; the decoder
   read synthetic motion correctly but on the simulator caught 11 of 14 pauses, because short pauses there

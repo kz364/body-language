@@ -57,6 +57,7 @@ ap.add_argument("--margin", type=float, default=4.0, help="gap between the pictu
 sub = ap.add_subparsers(dest="mode", required=True)
 pv = sub.add_parser("preview")
 pv.add_argument("--border", action="store_true")
+pv.add_argument("--message", help="report whether this hidden message fits (see draw)")
 m_ = sub.add_parser("marks")
 m_.add_argument("--guess", nargs="+", default=["185,1,70.6", "221,21,70.4", "235,0,69.6"],
                 help="earlier X,Y,Ztouch spots; fading strokes are centred on their plane")
@@ -158,6 +159,11 @@ def step(goal, way=(), speed=14, times=None):
 def run(steps, why):
     r = subprocess.run([R, "job", "run", "-", "--purpose", why], input=json.dumps({"steps": steps}), capture_output=True, text=True)
     return r.returncode == 0, r.stdout + r.stderr
+def why(msg):
+    """The server's own words for a refusal, from a job's output."""
+    import re
+    found = [m for m in re.findall(r'"(?:detail|reason)":"([^"]*)"', msg) if "joint error" not in m]
+    return "; ".join(found[-2:]) or msg[-120:].strip()
 def state():
     try:
         return json.loads(subprocess.run([R, "state", "--raw"], capture_output=True, text=True).stdout)["arms"][0]
@@ -217,6 +223,51 @@ def pen_jobs(pts, zs, corners, holds):
         if i1 in holds: jobs.append((cur, holds[i1])); cur = []
     jobs.append((cur + [steps[-1]], 0.0))
     return jobs
+def prep(s):
+    """A stroke ready to draw: points under 1 mm apart dropped, and the indexes where the pen must stop (turns over 25 degrees)."""
+    kept = [s[0]]
+    for q in s[1:-1]:
+        if math.dist(kept[-1], q) >= 1.0: kept.append(q)
+    if len(kept) > 1 and math.dist(kept[-1], s[-1]) < 1.0: kept.pop()
+    s = kept + [s[-1]]
+    def turn(i):
+        d = math.atan2(s[i + 1][1] - s[i][1], s[i + 1][0] - s[i][0]) - math.atan2(s[i][1] - s[i - 1][1], s[i][0] - s[i - 1][0])
+        return abs(math.degrees((d + math.pi) % math.tau - math.pi))
+    return s, [i for i in range(1, len(s) - 1) if turn(i) > 25]      # the server refuses sharp turns mid-move
+def pause_points(s, corners, span=9.0):
+    """Where a message pause may go: after half a second of drawing, where the pen runs straight on for `span` mm each side."""
+    along = [0.0]
+    for p0, p1 in zip(s, s[1:]): along.append(along[-1] + math.dist(p0, p1))
+    def straight(i):
+        b0 = max((k for k in range(i) if along[i] - along[k] >= span), default=None)
+        b1 = min((k for k in range(i + 1, len(s)) if along[k] - along[i] >= span), default=None)
+        if b0 is None or b1 is None or any(b0 <= c <= b1 for c in corners): return False
+        d = math.atan2(s[b1][1] - s[i][1], s[b1][0] - s[i][0]) - math.atan2(s[i][1] - s[b0][1], s[i][0] - s[b0][0])
+        return abs(math.degrees((d + math.pi) % math.tau - math.pi)) < 18
+    out, since = [], 0.0
+    for i in range(1, len(s) - 1):
+        since += along[i] - along[i - 1]
+        if since >= 0.5 * a.pace and straight(i): out.append(i); since = 0.0
+    return out
+def plan_message(picture, message):
+    """Give every pause of the message a place: in the picture first, then on the four frame sides, and if that
+    is still not enough, with the pen slowed down (the pauses then sit closer together).
+    Returns ([(points, corners, {index: seconds})], pauses left over)."""
+    import timing_code
+    for pace in (a.pace, 10.0, 7.0, 5.0):
+        if pace > a.pace: continue
+        a.pace = pace
+        pending = list(timing_code.symbols(message))
+        plan = []
+        for st in [*picture, *(resample(side) for side in border)]:
+            if len(plan) >= len(picture) and not pending: break     # frame sides only as far as they are needed
+            pts, corners = prep(st); holds = {}
+            for i in pause_points(pts, corners):
+                if not pending: break
+                holds[i] = timing_code.LONG if pending.pop(0) == "L" else timing_code.SHORT
+            plan.append((pts, corners, holds))
+        if not pending: break
+    return plan, pending
 def fit(cal):
     c = np.array([[float(v) for v in s.split(",")] for s in cal])
     quad = len(c) >= 6
@@ -267,6 +318,14 @@ if a.mode == "preview":
         for side in border: dr.line([px(q) for q in side], fill=(150, 170, 200), width=sc)
     for st in strokes: dr.line([px(q) for q in st], fill=(30, 40, 70), width=sc, joint="curve")
     for mk in marks: dr.line([px(q) for q in mk["full"]], fill=(40, 70, 150), width=sc, joint="curve")
+    if a.message:
+        plan, left = plan_message(strokes, a.message)
+        in_pic = sum(len(h) for _, _, h in plan[:len(strokes)]); on_frame = sum(len(h) for _, _, h in plan[len(strokes):])
+        print(f"hidden message: {7 * len(a.message)} pauses: {in_pic} in the picture, {on_frame} on {len(plan) - len(strokes)} frame sides, pen speed {a.pace:g} mm/s"
+              + (f"; {len(left)} do NOT fit" if left else "; all fit"))
+        for pts, _, holds in plan:
+            if plan.index((pts, _, holds)) >= len(strokes): dr.line([px(q) for q in pts], fill=(30, 40, 70), width=sc)
+            for i in holds: dr.ellipse([px(pts[i])[0] - 5, px(pts[i])[1] - 5, px(pts[i])[0] + 5, px(pts[i])[1] + 5], fill=(190, 60, 50))
     im.save(OUT / "preview_frame.png"); print("preview:", OUT / "preview_frame.png")
     print(f"frame {FX1 - FX0:.0f} x {FY1 - FY0:.0f} mm at x {FX0:.0f}-{FX1:.0f}, y {FY0:.0f}..{FY1:.0f}; {len(marks)} marks, legs {leg:.1f} mm")
     if a.paper is not None:
@@ -322,59 +381,41 @@ else:
         todo = [(n, s) for n, s in enumerate(strokes, 1) if lo <= n <= hi]
         bad = reachable([P(*p, z) for _, s in todo for p in s for z in (zf(*p), a.up)])
         if bad: sys.exit(f"unreachable: {bad[:6]}")
-        pending = []
+        plan, pending = plan_message([s for _, s in todo], a.message) if a.message else ([prep(s) + ({},) for _, s in todo], [])
+        labels = [f"stroke {n}/{len(strokes)}" for n, _ in todo] + ["frame side"] * (len(plan) - len(todo))
         if a.message:
-            import timing_code
-            pending = list(timing_code.symbols(a.message))
-            print(f"hidden message: {len(a.message)} characters, {len(pending)} pauses", flush=True)
-        for n, s in todo:
-            kept = [s[0]]
-            for q in s[1:-1]:
-                if math.dist(kept[-1], q) >= 1.0: kept.append(q)
-            if len(kept) > 1 and math.dist(kept[-1], s[-1]) < 1.0: kept.pop()
-            s = kept + [s[-1]]
-            def turn(i):   # direction change at point i, degrees
-                d = math.atan2(s[i + 1][1] - s[i][1], s[i + 1][0] - s[i][0]) - math.atan2(s[i][1] - s[i - 1][1], s[i][0] - s[i - 1][0])
-                return abs(math.degrees((d + math.pi) % math.tau - math.pi))
-            corners = [i for i in range(1, len(s) - 1) if turn(i) > 25]   # the server refuses sharp turns mid-move
+            print(f"hidden message: {len(a.message)} characters, {7 * len(a.message)} pauses; pen speed {a.pace:g} mm/s"
+                  + (f"; {len(plan) - len(todo)} frame sides are drawn to carry part of it" if len(plan) > len(todo) else ""), flush=True)
+            if pending: sys.exit(f"hidden message: {len(pending)} pauses do not fit even with the frame. Nothing was drawn; use a shorter message.")
+            bad = reachable([P(*p, z) for s, _, _ in plan[len(todo):] for p in s for z in (zf(*p), a.up)])
+            if bad: sys.exit(f"frame unreachable: {bad[:6]}")
+        broken = False
+        for label, (s, corners, holds) in zip(labels, plan):
+            n = label
             zs = [zf(*p) for p in s]
-            holds = {}
-            if pending:                                             # pauses for the hidden message, on straight-through points only
-                gap, since = 0.5 * a.pace, 0.0                      # half a second of drawing before every pause
-                along = [0.0]
-                for p0, p1 in zip(s, s[1:]): along.append(along[-1] + math.dist(p0, p1))
-                def straight(i, span=9.0):
-                    """The pen runs on for `span` mm both sides of point i without a stop or a real bend."""
-                    b0 = max((k for k in range(i) if along[i] - along[k] >= span), default=None)
-                    b1 = min((k for k in range(i + 1, len(s)) if along[k] - along[i] >= span), default=None)
-                    if b0 is None or b1 is None or any(b0 <= c <= b1 for c in corners): return False
-                    d = math.atan2(s[b1][1] - s[i][1], s[b1][0] - s[i][0]) - math.atan2(s[i][1] - s[b0][1], s[i][0] - s[b0][0])
-                    return abs(math.degrees((d + math.pi) % math.tau - math.pi)) < 18
-                for i in range(1, len(s) - 1):
-                    since += along[i] - along[i - 1]
-                    if pending and since >= gap and straight(i):
-                        holds[i] = timing_code.LONG if pending.pop(0) == "L" else timing_code.SHORT; since = 0.0
             if holds:
                 for k, (job, wait) in enumerate(pen_jobs(s, zs, corners, holds)):
-                    ok, msg = run(job, f"Draw stroke {n}/{len(strokes)}, part {k + 1}")
+                    ok, msg = run(job, f"Draw {label}, part {k + 1}")
                     if not ok:
-                        print(f"  stroke {n}: part {k + 1} failed ({msg[-100:].strip()}); the hidden message is broken from here", flush=True)
+                        print(f"  {label}: part {k + 1} failed ({why(msg)}); the hidden message is broken from here", flush=True)
+                        broken = True
                         if not recover(): sys.exit("arm did not come back within a minute; stopping")
-                        pending.clear(); break
+                        for _s, _c, h in plan: h.clear()
+                        break
                     time.sleep(wait)
                 else:
-                    print(f"stroke {n}/{len(strokes)}: ok, {len(holds)} pauses", flush=True)
+                    print(f"{label}: ok, {len(holds)} pauses", flush=True)
                 continue
-            ok, msg = run(pen_path(s, zs, corners), f"Draw stroke {n}/{len(strokes)}")
+            ok, msg = run(pen_path(s, zs, corners), f"Draw {label}")
             if not ok and "require a stop" in msg:
-                print(f"  stroke {n}: server wants more stops; redrawing with a stop at every point", flush=True)
+                print(f"  {label}: server wants more stops; redrawing with a stop at every point", flush=True)
                 recover()
-                run_retry(pen_path(s, zs, list(range(1, len(s) - 1))), f"Draw stroke {n}/{len(strokes)}")
+                run_retry(pen_path(s, zs, list(range(1, len(s) - 1))), f"Draw {label}")
             elif not ok:
                 if not recover(): sys.exit("arm did not come back within a minute; stopping")
-                run_retry(pen_path(s, zs, corners), f"Draw stroke {n}/{len(strokes)}")
-            print(f"stroke {n}/{len(strokes)}: ok", flush=True)
-        if a.message: print("hidden message: all of it was sent" if not pending else f"hidden message: {len(pending)} pauses did NOT fit in the drawing", flush=True)
+                run_retry(pen_path(s, zs, corners), f"Draw {label}")
+            print(f"{label}: ok", flush=True)
+        if a.message: print("hidden message: all of it was sent" if not broken else "hidden message: NOT fully sent, a job failed part-way", flush=True)
         # Wrist photos that together cover the picture: each sees about 45 mm ahead and 40 mm to each side.
         ny = max(1, math.ceil((Y1 - Y0) / 80)); nx = max(1, math.ceil((X1 - X0) / 45))
         tiles = []
