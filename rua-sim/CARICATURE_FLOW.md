@@ -34,7 +34,7 @@ heights and waits for Enter; look at `marks.jpg` first, because the automatic in
 python flow_server.py        # then open http://127.0.0.1:8765
 ```
 
-The page (`flow_page.html`, styled as a gallery wall) shows four panels: the photo, the caricature, the
+The page (`flow_page.html`, styled as a light French museum wall) shows four panels: the photo, the caricature, the
 pen strokes and a live robot camera. Drop a photo on it (or paste one, or take one with the webcam) and press Run. It runs
 `caricature_flow.py` on this machine and shows the progress and the pictures as they appear. "Dry run"
 is on by default. A real run needs the box confirming the arm is clear, and then draws without pausing

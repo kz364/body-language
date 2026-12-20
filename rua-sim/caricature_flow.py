@@ -100,6 +100,13 @@ def take_photo():
     im.thumbnail((1536, 1536)); im.save(OUT / "photo.jpg", quality=92)
     return OUT / "photo.jpg"
 
+def used(what, model, res):
+    """Print the tokens a call used, so its cost can be worked out from the price list."""
+    u = getattr(res, "usage", None)
+    if u is None: return
+    get = lambda k: getattr(u, k, None)
+    say("cloud", f"usage, {what} ({model}): {get('input_tokens')} tokens in, {get('output_tokens')} tokens out, {get('total_tokens')} total")
+
 def lines_from_openai(im):
     """Ask an OpenAI model for the pen strokes of the caricature. Returns strokes in file coordinates (metres)."""
     import io, math
@@ -109,6 +116,7 @@ def lines_from_openai(im):
     res = OpenAI(timeout=400).responses.create(model=a.lines_model, input=[{"role": "user", "content": [
         {"type": "input_text", "text": LINES_PROMPT % a.max_strokes},
         {"type": "input_image", "image_url": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()}]}])
+    used("lines", a.lines_model, res)
     raw = json.loads(re.search(r"\{.*\}", res.output_text, re.S).group(0))["strokes"]
     strokes = []
     for st in raw:
@@ -131,7 +139,7 @@ def generate(photo):
         with open(photo, "rb") as f:
             res = OpenAI(timeout=300).images.edit(model=a.model, image=f, prompt=(PROMPT + " " + a.style).strip(), size=SIZE)
         src = OUT / "caricature.png"; src.write_bytes(base64.b64decode(res.data[0].b64_json))
-        say("cloud", f"caricature saved: {src}")
+        say("cloud", f"caricature saved: {src}"); used("image", a.model, res)
     im = Image.open(src)
     if abs(im.width / im.height - BOX[1] / BOX[0]) > 0.02:          # any other shape: centre it on a 2:3 white page
         h = max(im.height, round(im.width * BOX[0] / BOX[1])); w = round(h * BOX[1] / BOX[0])
