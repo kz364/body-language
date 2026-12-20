@@ -4,8 +4,11 @@ The paper height is measured with registration marks that form a frame around th
 corner ticks with equal legs, and a dash on each long side running ALONG that side. Nothing is
 tested on the picture itself.
 
-  0. python draw_strokes.py PIC.json --area 165 255 preview [--border]
+  0. python draw_strokes.py PIC.json --paper 125 preview [--border]
        Saves a picture of the drawing inside its frame. Moves nothing.
+     --paper NEAR_X fits the picture as large as the sheet's margin and the arm's reach allow (A4 by
+     default, long side across the arm, near edge NEAR_X mm from the base axis), turning it sideways
+     if that is larger. --area X0 X1 sets the size by hand instead. Use the same one in every step.
 
   1. python draw_strokes.py PIC.json --area 165 255 marks
        Each mark is drawn once as a fading stroke: the pen moves 12 mm while lowering 2.4 mm, so the
@@ -33,9 +36,21 @@ PX_PER_MM = {"y": 1.7, "x": 2.5}  # rough wrist-photo scale for a mark running a
 
 ap = argparse.ArgumentParser()
 ap.add_argument("strokes")
-ap.add_argument("--area", type=float, nargs=2, required=True, metavar=("X0", "X1"), help="x range on paper, mm")
+ap.add_argument("--area", type=float, nargs=2, metavar=("X0", "X1"), help="x range of the picture on paper, mm")
+ap.add_argument("--paper", type=float, metavar="NEAR_X",
+                help="fit the picture as large as possible on a sheet whose near edge is NEAR_X mm from the base axis "
+                     "(sheet centred on --y-center, long side across the arm). Use instead of --area.")
+ap.add_argument("--paper-size", type=float, nargs=2, default=(210.0, 297.0), metavar=("ALONG_X", "ALONG_Y"), help="default A4")
+ap.add_argument("--paper-margin", type=float, default=10.0, help="blank margin kept inside the sheet edges, mm")
+ap.add_argument("--reach", type=float, nargs=2, default=(136.0, 256.0), metavar=("RMIN", "RMAX"),
+                help="distance from the base the pen can reach pointing straight down, mm")
+ap.add_argument("--rotate", choices=("auto", "0", "90"), default="auto",
+                help="90 lays the picture sideways (its top toward the arm's left); auto picks the larger fit with --paper")
+ap.add_argument("--box", type=float, nargs=2, metavar=("UP", "ACROSS"),
+                help="treat the picture as filling a box this size (metres, file x from 0 to UP, y centred on 0) "
+                     "instead of its own outline, so the frame can be marked before the picture exists")
 ap.add_argument("--y-center", type=float, default=0.0)
-ap.add_argument("--up", type=float, default=80.0)
+ap.add_argument("--up", type=float, default=77.0)
 ap.add_argument("--min-z", type=float, default=67.5)
 ap.add_argument("--pace", type=float, default=14.0, help="pen speed, mm/s")
 ap.add_argument("--margin", type=float, default=4.0, help="gap between the picture and its marks, mm")
@@ -59,10 +74,36 @@ OUT = HERE / "cloud-obs" / ("draw_" + Path(a.strokes).stem); OUT.mkdir(parents=T
 
 raw = json.loads(Path(a.strokes).read_text())
 xs = [p[0] for s in raw for p in s]; ys = [p[1] for s in raw for p in s]
-k = (a.area[1] - a.area[0]) / ((max(xs) - min(xs)) * 1000)
+U, V = (max(xs) - min(xs)) * 1000, (max(ys) - min(ys)) * 1000      # picture height and width at file scale, mm
 ymid0 = (max(ys) + min(ys)) / 2
+XLO = min(xs)
+if a.box: XLO, ymid0, U, V = 0.0, 0.0, a.box[0] * 1000, a.box[1] * 1000
+if (a.area is None) == (a.paper is None):
+    ap.error("give exactly one of --area or --paper")
+def fit_paper(rot):
+    """Largest scale at which picture + frame stays inside the sheet's margin and the arm's reach."""
+    dx, dy = (V, U) if rot else (U, V)                              # extent along x and y at scale 1
+    px0, px1 = a.paper + a.paper_margin, a.paper + a.paper_size[0] - a.paper_margin
+    fx0 = max(px0, a.reach[0] + 8)                                  # +8: the wrist photos are taken from just behind the frame
+    half_y = a.paper_size[1] / 2 - a.paper_margin
+    def ok(k):
+        fx1, fy = fx0 + dx * k + 2 * a.margin, dy * k / 2 + a.margin
+        return fx1 <= px1 and fy <= half_y and math.hypot(fx1, abs(a.y_center) + fy) <= a.reach[1]
+    lo, hi = 0.0, 5.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if ok(mid) else (lo, mid)
+    return lo, fx0 + a.margin
+if a.paper is not None:
+    fits = {r: fit_paper(r) for r in ((0, 1) if a.rotate == "auto" else (int(a.rotate) // 90,))}
+    ROT = max(fits, key=lambda r: fits[r][0]); k, xa = fits[ROT]
+    if k <= 0: sys.exit("the picture does not fit: the sheet's usable area is outside the arm's reach")
+else:
+    ROT = 1 if a.rotate == "90" else 0
+    k, xa = (a.area[1] - a.area[0]) / (V if ROT else U), a.area[0]
 def tf(p):
-    return (a.area[0] + (p[0] - min(xs)) * 1000 * k, a.y_center + (p[1] - ymid0) * 1000 * k)
+    u, v = (p[0] - XLO) * 1000, (p[1] - ymid0) * 1000          # up and left within the picture
+    return (xa + (V / 2 - v) * k, a.y_center + (u - U / 2) * k) if ROT else (xa + u * k, a.y_center + v * k)
 def resample(pts, step=2.5):
     out = [pts[0]]
     for p, q in zip(pts, pts[1:]):
@@ -71,9 +112,12 @@ def resample(pts, step=2.5):
     return out
 strokes = [resample([tf(p) for p in s]) for s in raw]
 allp = [p for s in strokes for p in s]
+if a.box: allp = [tf(c) for c in ((0, -a.box[1] / 2), (0, a.box[1] / 2), (a.box[0], -a.box[1] / 2), (a.box[0], a.box[1] / 2))]
 X0, X1 = min(p[0] for p in allp), max(p[0] for p in allp)
 Y0, Y1 = min(p[1] for p in allp), max(p[1] for p in allp)
-print(f"{len(strokes)} strokes, {len(allp)} points, x {X0:.0f}-{X1:.0f}, y {Y0:.0f}..{Y1:.0f} mm", flush=True)
+line_m = sum(math.dist(p, q) for st in strokes for p, q in zip(st, st[1:])) / 1000
+print(f"{len(strokes)} strokes, {line_m:.2f} m of line, picture {max(U, V) * k:.0f} x {min(U, V) * k:.0f} mm"
+      f"{' (sideways, top toward +y)' if ROT else ''}, x {X0:.0f}-{X1:.0f}, y {Y0:.0f}..{Y1:.0f} mm", flush=True)
 
 # Registration marks, laid out as a frame. "ramp" runs from the shallow end to the deep end of the
 # fading stroke; "full" is the finished mark; "axis" is the direction the fading stroke runs.
@@ -84,10 +128,16 @@ for nx, cx, sx in (("near", FX0, 1), ("far", FX1, -1)):
     for ny, cy, sy in (("right", FY0, 1), ("left", FY1, -1)):
         corner, a_end, b_end = (cx, cy), (cx, cy + sy * leg), (cx + sx * leg, cy)
         marks.append({"name": f"{nx}-{ny}", "axis": "y", "ramp": [a_end, corner], "full": [a_end, corner, b_end]})
-xm = (FX0 + FX1) / 2
-for ny, cy in (("right", FY0), ("left", FY1)):                  # side dashes run ALONG the side
-    far_end, near_end = (xm + leg / 2, cy), (xm - leg / 2, cy)
-    marks.append({"name": f"mid-{ny}", "axis": "x", "ramp": [far_end, near_end], "full": [far_end, near_end]})
+xm, ym = (FX0 + FX1) / 2, (FY0 + FY1) / 2
+long_x = FX1 - FX0 >= FY1 - FY0
+if long_x or FX1 - FX0 > 60:                                    # side dashes run ALONG their side
+    for ny, cy in (("right", FY0), ("left", FY1)):
+        far_end, near_end = (xm + leg / 2, cy), (xm - leg / 2, cy)
+        marks.append({"name": f"mid-{ny}", "axis": "x", "ramp": [far_end, near_end], "full": [far_end, near_end]})
+if not long_x or FY1 - FY0 > 60:
+    for nx, cx in (("near", FX0), ("far", FX1)):
+        e0, e1 = (cx, ym + leg / 2), (cx, ym - leg / 2)
+        marks.append({"name": f"mid-{nx}", "axis": "y", "ramp": [e0, e1], "full": [e0, e1]})
 for mk in marks:
     (ax, ay), (bx, by) = mk["ramp"]
     mk["look"] = (min(ax, bx) - 8, (ay + by) / 2, a.up)          # the mark sits just ahead of the pen tip
@@ -159,7 +209,9 @@ def pen_path(pts, zs, corners=()):
 def fit(cal):
     c = np.array([[float(v) for v in s.split(",")] for s in cal])
     quad = len(c) >= 6
-    feats = lambda x, y: [1.0, x, y] + ([(x - 200.0) ** 2] if quad else [])
+    def feats(x, y):                                  # sag follows the distance from the base, so fit on that
+        r = math.hypot(x, y) - 200.0
+        return [1.0, r, y] + ([r * r] if quad else [])
     coef, *_ = np.linalg.lstsq(np.array([feats(x, y) for x, y, _ in c]), c[:, 2], rcond=None)
     f = lambda x, y: float(np.dot(coef, feats(x, y)))
     print("fit misses the measured heights by", [round(f(x, y) - z, 2) for x, y, z in c], "mm", flush=True)
@@ -183,16 +235,33 @@ def dense(path):
     return pts, [i for i, p in enumerate(pts) if p in path[1:-1]]
 
 if a.mode == "preview":
-    sc, pad = 8, 40                                       # pixels per mm; seen from the robot: +x up, +y left
-    W, H = int((FY1 - FY0) * sc) + 2 * pad, int((FX1 - FX0) * sc) + 2 * pad
-    px = lambda p: (pad + (FY1 - p[1]) * sc, pad + (FX1 - p[0]) * sc)
-    im = Image.new("RGB", (W, H), (252, 250, 244)); dr = ImageDraw.Draw(im)
+    sc = 4                                                 # pixels per mm; seen from the robot: +x up, +y left
+    if a.paper is not None:
+        vx0, vx1 = a.paper - 8, a.paper + a.paper_size[0] + 8
+        vy0, vy1 = a.y_center - a.paper_size[1] / 2 - 8, a.y_center + a.paper_size[1] / 2 + 8
+    else:
+        vx0, vx1, vy0, vy1 = FX0 - 10, FX1 + 10, FY0 - 10, FY1 + 10; sc = 8
+    px = lambda p: ((vy1 - p[1]) * sc, (vx1 - p[0]) * sc)
+    im = Image.new("RGB", (int((vy1 - vy0) * sc), int((vx1 - vx0) * sc)), (120, 110, 100) if a.paper is not None else (252, 250, 244))
+    dr = ImageDraw.Draw(im)
+    if a.paper is not None:
+        hy, pm = a.paper_size[1] / 2, a.paper_margin
+        sheet = [(a.paper, a.y_center - hy), (a.paper + a.paper_size[0], a.y_center + hy)]
+        dr.rectangle([px((sheet[1][0], sheet[1][1])), px((sheet[0][0], sheet[0][1]))], fill=(252, 250, 244))
+        dr.rectangle([px((sheet[1][0] - pm, sheet[1][1] - pm)), px((sheet[0][0] + pm, sheet[0][1] + pm))], outline=(200, 200, 200), width=2)
+        for rr, col in ((a.reach[0], (220, 120, 90)), (a.reach[1], (220, 120, 90))):   # reach limits
+            arc = [(rr * math.cos(t), rr * math.sin(t)) for t in np.linspace(-1.4, 1.4, 200)]
+            dr.line([px(q) for q in arc], fill=col, width=3)
     if a.border:
-        for side in border: dr.line([px(q) for q in side], fill=(150, 170, 200), width=6)
-    for st in strokes: dr.line([px(q) for q in st], fill=(30, 40, 70), width=8, joint="curve")
-    for mk in marks: dr.line([px(q) for q in mk["full"]], fill=(40, 70, 150), width=8, joint="curve")
+        for side in border: dr.line([px(q) for q in side], fill=(150, 170, 200), width=sc)
+    for st in strokes: dr.line([px(q) for q in st], fill=(30, 40, 70), width=sc, joint="curve")
+    for mk in marks: dr.line([px(q) for q in mk["full"]], fill=(40, 70, 150), width=sc, joint="curve")
     im.save(OUT / "preview_frame.png"); print("preview:", OUT / "preview_frame.png")
-    print(f"frame {FX1 - FX0:.0f} x {FY1 - FY0:.0f} mm, mark legs {leg:.1f} mm"); sys.exit(0)
+    print(f"frame {FX1 - FX0:.0f} x {FY1 - FY0:.0f} mm at x {FX0:.0f}-{FX1:.0f}, y {FY0:.0f}..{FY1:.0f}; {len(marks)} marks, legs {leg:.1f} mm")
+    if a.paper is not None:
+        print(f"sheet x {a.paper:.0f}-{a.paper + a.paper_size[0]:.0f}, y {a.y_center - a.paper_size[1] / 2:.0f}..{a.y_center + a.paper_size[1] / 2:.0f}; "
+              f"gap to sheet edge: near {FX0 - a.paper:.0f}, far {a.paper + a.paper_size[0] - FX1:.0f}, sides {a.paper_size[1] / 2 - max(abs(FY0 - a.y_center), abs(FY1 - a.y_center)):.0f} mm")
+    sys.exit(0)
 chosen = [mk for mk in marks if not getattr(a, "only", None) or mk["name"] in a.only]
 if a.mode == "marks":
     g = fit(a.guess)
@@ -262,8 +331,15 @@ else:
                 if not recover(): sys.exit("arm did not come back within a minute; stopping")
                 run_retry(pen_path(s, zs, corners), f"Draw stroke {n}/{len(strokes)}")
             print(f"stroke {n}/{len(strokes)}: ok", flush=True)
-        ymid = (Y0 + Y1) / 2
-        for tag, lx in (("near", X0 - 7), ("far", X0 + 38)):
-            run_retry([step(P(lx, ymid, a.up + 3))], "Look at the drawing")
-            photo(f"view_{tag}").resize((960, 720), Image.LANCZOS).save(OUT / f"view_{tag}_{hi}.jpg")
-        print("photos:", OUT / f"view_near_{hi}.jpg", OUT / f"view_far_{hi}.jpg")
+        # Wrist photos that together cover the picture: each sees about 45 mm ahead and 40 mm to each side.
+        ny = max(1, math.ceil((Y1 - Y0) / 80)); nx = max(1, math.ceil((X1 - X0) / 45))
+        tiles = []
+        for ix in range(nx):
+            for iy in range(ny):
+                lx, ly = X0 - 7 + ix * 45, Y1 - (iy + 0.5) * (Y1 - Y0) / ny
+                if math.hypot(lx, ly) > a.reach[1] - 3: continue
+                run_retry([step(P(lx, ly, a.up))], "Look at the drawing")
+                tiles.append((ix, iy, photo(f"view_{ix}_{iy}").resize((480, 360), Image.LANCZOS)))
+        sheet = Image.new("RGB", (480 * ny, 360 * nx), (255, 255, 255))
+        for ix, iy, t in tiles: sheet.paste(t, (480 * iy, 360 * (nx - 1 - ix)))   # far rows on top, +y on the left
+        sheet.save(OUT / f"views_{hi}.jpg"); print("photos:", OUT / f"views_{hi}.jpg")

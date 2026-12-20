@@ -1,0 +1,169 @@
+"""Photo of a person -> caricature drawn by the arm.
+
+  1. Take a photo (a RUA camera, or --photo FILE).
+  2. At the same time, in two threads:
+       a. cloud: the OpenAI image API turns the photo into a line caricature, which is traced into pen strokes;
+       b. arm:   the paper height is measured with fading registration marks, which are then redrawn solid.
+     The marks frame a fixed 2:3 portrait box, so the arm can mark it before the picture exists.
+  3. Draw the caricature inside the frame.
+
+  python caricature_flow.py --paper 150                     # sheet's near edge 150 mm from the base
+  python caricature_flow.py --paper 150 --photo face.jpg    # use an existing photo
+  python caricature_flow.py --paper 150 --dry-run           # photo + caricature + layout picture; the arm does not move
+  python caricature_flow.py --paper 150 --image drawing.png # skip the cloud: trace an existing line drawing
+
+Needs OPENAI_API_KEY (environment or a .env file here or in the repo root), numpy, Pillow, openai, and what
+draw_strokes.py needs: a connected, enabled arm holding a marker upright, and a wrist camera.
+The photo is sent to OpenAI. Results go to cloud-obs/flow_<time>/ (git-ignored).
+"""
+import argparse, base64, json, os, re, subprocess, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from PIL import Image
+import vectorize
+
+HERE = Path(__file__).parent
+R = os.environ.get("RUA_CLI", str(Path.home() / "rua/target/debug/rua"))
+ARM = os.environ.get("RUA_ARM", "host3-robot2-arm1")
+BOX = (0.15, 0.10)                 # the picture box at file scale, metres: 2:3 portrait, same shape as the image
+SIZE = "1024x1536"
+PROMPT = ("Redraw the person in this photo as a friendly caricature for a pen plotter. Head and shoulders, "
+          "filling the frame. Black outlines of even, medium thickness on a pure white background. "
+          "Use few, long, confident, continuous lines: about 25 to 40 strokes in total. Exaggerate the most "
+          "distinctive features a little. No shading, no hatching, no solid black areas, no grey, no colour, "
+          "no text, no border, no background objects.")
+
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+g = ap.add_mutually_exclusive_group(required=True)
+g.add_argument("--paper", type=float, metavar="NEAR_X", help="near edge of the A4 sheet, mm from the base; the picture is fitted to the sheet and the reach")
+g.add_argument("--area", type=float, nargs=2, metavar=("X0", "X1"), help="x range of the picture on paper, mm")
+ap.add_argument("--camera", default="front", help="RUA camera that photographs the person (see `rua camera list`)")
+ap.add_argument("--photo", help="use this photo instead of taking one")
+ap.add_argument("--rotate-photo", type=int, default=0, choices=(0, 90, 180, 270), help="turn the photo anticlockwise before sending it")
+ap.add_argument("--image", help="skip the cloud: trace this line drawing instead")
+ap.add_argument("--model", default=os.environ.get("CARICATURE_IMAGE_MODEL", "gpt-image-1"), help="OpenAI image model")
+ap.add_argument("--style", default="", help="extra instructions added to the caricature prompt")
+ap.add_argument("--max-strokes", type=int, default=80)
+ap.add_argument("--cal", nargs="+", help="X,Y,Ztouch for each mark: skip measuring and use these touch heights")
+ap.add_argument("--guess", nargs="+", help="X,Y,Z rough touch heights to start the fading marks from (passed to draw_strokes.py)")
+ap.add_argument("--no-ticks", action="store_true", help="do not redraw the marks solid")
+ap.add_argument("--press", type=float, default=0.8, help="how far below first touch to draw, mm")
+ap.add_argument("--min-z", type=float, help="lowest height the pen may be sent to (passed to draw_strokes.py)")
+ap.add_argument("--hands-clear", action="store_true", help="you have checked the cameras and nobody is near the arm: do not ask")
+ap.add_argument("--yes", action="store_true", help="accept the measured touch heights without asking")
+ap.add_argument("--dry-run", action="store_true", help="make the caricature and the layout picture; the arm does not move")
+a = ap.parse_args()
+
+try:
+    from dotenv import load_dotenv
+    for env in (HERE / ".env", HERE.parent / ".env"): load_dotenv(env)
+except ImportError:
+    pass
+OUT = HERE / "cloud-obs" / time.strftime("flow_%Y%m%d_%H%M%S"); OUT.mkdir(parents=True, exist_ok=True)
+T0 = time.time(); LOCK = threading.Lock()
+def say(who, msg):
+    with LOCK: print(f"[{time.time() - T0:6.1f}s] {who:5s} {msg}", flush=True)
+
+layout = (["--paper", str(a.paper)] if a.paper is not None else ["--area", *map(str, a.area)]) + ["--box", str(BOX[0]), str(BOX[1])]
+if a.min_z is not None: layout += ["--min-z", str(a.min_z)]
+def draw_strokes(strokes_file, who, *mode):
+    """Run draw_strokes.py, echo what it prints, return the lines."""
+    p = subprocess.Popen([sys.executable, str(HERE / "draw_strokes.py"), str(strokes_file), *layout, *mode],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines = []
+    for ln in p.stdout:
+        lines.append(ln.rstrip()); say(who, ln.rstrip())
+    if p.wait() != 0: raise RuntimeError(f"draw_strokes.py {mode[0]} failed: {lines[-1] if lines else 'no output'}")
+    return lines
+
+# ---- 1. photo
+def take_photo():
+    if a.photo: im = Image.open(a.photo)
+    else:
+        d = OUT / "camera"
+        r = subprocess.run([R, "observation", "--camera", a.camera, "--output", str(d)], capture_output=True, text=True)
+        if r.returncode != 0 or not (d / "000.jpg").exists(): sys.exit(f"no photo from camera {a.camera!r}: {(r.stdout + r.stderr)[-200:]}")
+        im = Image.open(d / "000.jpg")
+    im = im.convert("RGB")
+    if a.rotate_photo: im = im.rotate(a.rotate_photo, expand=True)
+    im.thumbnail((1536, 1536)); im.save(OUT / "photo.jpg", quality=92)
+    return OUT / "photo.jpg"
+
+# ---- 2a. cloud: photo -> line caricature -> strokes
+def generate(photo):
+    if a.image: src = Path(a.image); say("cloud", f"tracing {src} (no cloud call)")
+    else:
+        from openai import OpenAI
+        say("cloud", f"asking {a.model} for a caricature")
+        with open(photo, "rb") as f:
+            res = OpenAI(timeout=300).images.edit(model=a.model, image=f, prompt=(PROMPT + " " + a.style).strip(), size=SIZE)
+        src = OUT / "caricature.png"; src.write_bytes(base64.b64decode(res.data[0].b64_json))
+        say("cloud", f"caricature saved: {src}")
+    im = Image.open(src)
+    if abs(im.width / im.height - BOX[1] / BOX[0]) > 0.02:          # any other shape: centre it on a 2:3 white page
+        h = max(im.height, round(im.width * BOX[0] / BOX[1])); w = round(h * BOX[1] / BOX[0])
+        page = Image.new("RGB", (w, h), "white"); page.paste(im.convert("RGB"), ((w - im.width) // 2, (h - im.height) // 2)); im = page
+    strokes, _ = vectorize.vectorize(im, BOX[0], max_strokes=a.max_strokes)
+    out = OUT / "caricature.json"; out.write_text(json.dumps(strokes))
+    vectorize.preview(strokes, BOX, OUT / "strokes.png")
+    say("cloud", f"{len(strokes)} strokes ready: {out} (picture of them: {OUT / 'strokes.png'})")
+    return out
+
+# ---- 2b. arm: find the paper height on the frame
+MARK = re.compile(r"^(\S+)\s+at \((-?\d+),(-?\d+)\): from [\d.]+ to [\d.]+, ink [\d.]+ mm -> touch at about ([\d.]+)\s*(.*)$")
+def calibrate():
+    frame = OUT / "frame.json"; frame.write_text(json.dumps([[[0, 0], [BOX[0], 0]]]))   # placeholder: only the box matters
+    if a.cal: cal = list(a.cal); say("arm", "using the touch heights given with --cal")
+    else:
+        found, redo, shift = {}, None, 0.0
+        for attempt in range(3):
+            lines = draw_strokes(frame, "arm", "marks", *(["--guess", *a.guess] if a.guess else []),
+                                 *(["--only", *redo, "--shift", str(shift)] if redo else []))
+            for m in filter(None, map(MARK.match, lines)): found[m[1]] = (m[2], m[3], float(m[4]), m[5])
+            redo = [n for n, v in found.items() if v[3].startswith("NO INK")]
+            if not redo: break
+            shift -= 1.6; say("arm", f"no ink at {redo}: trying those {-shift:.1f} mm lower")
+        if redo: raise RuntimeError(f"still no ink at {redo}. Check the marker and the paper, then give --cal by hand")
+        for n, v in found.items():
+            if v[3]: say("arm", f"note, {n}: {v[3].lower()}")
+        cal = [f"{x},{y},{z}" for x, y, z, _ in found.values()]
+        say("arm", f"touch heights: {' '.join(cal)}")
+        say("arm", f"CHECK the photos: {HERE / 'cloud-obs' / 'draw_frame' / 'marks.jpg'} (ink starts where the pen met the paper)")
+    if not a.no_ticks: draw_strokes(frame, "arm", "ticks", "--cal", *cal, "--press", "0.5")
+    return cal
+
+def arm_ready():
+    r = subprocess.run([R, "state"], capture_output=True, text=True)
+    mode = re.search(r'"mode":"([a-z_]+)"', r.stdout)
+    return mode.group(1) if mode else "unreachable"
+
+# ---- run
+photo = take_photo(); say("photo", f"saved: {photo}")
+if a.dry_run:
+    with ThreadPoolExecutor(2) as ex:
+        fg = ex.submit(generate, photo)
+        frame = OUT / "frame.json"; frame.write_text(json.dumps([[[0, 0], [BOX[0], 0]]]))
+        fc = ex.submit(draw_strokes, frame, "arm", "preview")
+        strokes, _ = fg.result(), fc.result()
+    draw_strokes(strokes, "draw", "preview")
+    say("done", "dry run: nothing moved"); sys.exit(0)
+
+mode = arm_ready()
+if mode != "holding": sys.exit(f"the arm is {mode}, not holding: run `rua connect` and `rua enable {ARM}` first")
+if not a.hands_clear and input("Look at the cameras. Is everyone clear of the arm, marker in the gripper, fresh paper down? Type yes: ").strip().lower() != "yes":
+    sys.exit("stopped: nothing moved")
+with ThreadPoolExecutor(2) as ex:                                   # the two halves of step 2 run together
+    fg, fc = ex.submit(generate, photo), ex.submit(calibrate)
+    errors = []
+    for name, f in (("calibration", fc), ("caricature", fg)):
+        try: f.result()
+        except Exception as e: errors.append(f"{name}: {e}")
+if errors: sys.exit("stopped before drawing. " + "; ".join(errors))
+strokes, cal = fg.result(), fc.result()
+if not a.cal and not a.yes and sys.stdin.isatty():
+    typed = input("Touch heights look right in marks.jpg? Enter to draw, or type corrected X,Y,Z values, or no to stop: ").strip()
+    if typed.lower() == "no": sys.exit(f"stopped. To draw later: python draw_strokes.py {strokes} {' '.join(layout)} draw --cal {' '.join(cal)}")
+    if typed: cal = typed.split()
+say("draw", "starting the picture")
+draw_strokes(strokes, "draw", "draw", "--cal", *cal, "--press", str(a.press))
+say("done", f"everything is in {OUT}")
