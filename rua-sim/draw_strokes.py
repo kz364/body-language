@@ -53,6 +53,7 @@ m_.add_argument("--guess", nargs="+", default=["185,1,70.6", "221,21,70.4", "235
                 help="earlier X,Y,Ztouch spots; fading strokes are centred on their plane")
 m_.add_argument("--only", nargs="*", help="mark names to (re)do")
 m_.add_argument("--shift", type=float, default=0.0, help="raise (+) or lower (-) the fading strokes, mm")
+pv.add_argument("--no-message", action="store_true", help="preview an untimed control drawing")
 for name in ("ticks", "draw"):
     d = sub.add_parser(name)
     d.add_argument("--cal", nargs="+", help="X,Y,Ztouch for each mark")
@@ -61,7 +62,8 @@ for name in ("ticks", "draw"):
     d.add_argument("--only", nargs="*", help="(ticks) mark names to redo")
     d.add_argument("--message", help="(draw) hide this text in the pen's timing: seven short or long pauses per character (see timing_code.py)")
     d.add_argument("--border", action="store_true", help="(ticks) also join the marks into a full border")
-d.add_argument("--no-message", action="store_true", help="explicit untimed control drawing")
+    if name == "draw":
+        d.add_argument("--no-message", action="store_true", help="explicit untimed control drawing")
 a = ap.parse_args()
 if a.mode in ("preview", "draw"):
     if getattr(a, "no_message", False):
@@ -177,7 +179,8 @@ if portrait:
     strokes = [part for path in strokes for part in pc.inward(path)]
     border = [part for path in border for part in pc.inward(path)]
     for mk in marks:
-        mk["full"] = next(pc.inward(mk["full"]))
+        # Each tick is an L or a dash, with at most one X direction.
+        mk["full"], = pc.inward(mk["full"])
         x, y = mk["at"]
         mk["look"] = (max(214, x - 17), y, a.up)
 

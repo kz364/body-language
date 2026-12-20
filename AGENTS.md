@@ -7,6 +7,12 @@ if two agents are editing concurrently on the same machine.
 
 ## Read before continuing the hardware demo
 
+Keep [portrait20](rua-sim/CALIBRATION.md) as the drawing default. Never
+apply upright pressure to the measured writing heights. Plan holds after
+splitting strokes at X reversals. Omitted or blank drawing messages send
+HI followed by STOP. Preserve STOP when changing the sender or receivers.
+
+
 Start with [FINDINGS.md](FINDINGS.md) for the last physical trials,
 known failure modes and what remains unverified. The team is testing
 whether a robot can transmit text through pauses while drawing an ordinary

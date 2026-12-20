@@ -3,7 +3,7 @@
 The code is the one in shared_demo.py at the repo root (keep the two in step): each character is seven
 pauses in the pen's motion, short (0.3 s) or long (1.2 s). The first six are the character's number in
 binary, short = 0 and long = 1 (A-Z are 1-26, space 27, digits 28-37); the seventh makes the number of
-long pauses even.
+long pauses even. Drawing messages end with the reserved code 40 (LSLSSSS).
 
 Decoder reads the pauses back from the arm's measured tool position (polled with `rua state`). It is not
 told the message. This is not the phone-video receiver in shared_demo.py: that one sees only the camera.
@@ -43,6 +43,7 @@ class Decoder:
     """
     def __init__(self, settling=None, still_mm_s=2.5, pen_band_mm=6.0, min_gap=0.2, min_pause=0.55):
         self.settling, self.still, self.band, self.min_gap, self.min_pause = settling, still_mm_s, pen_band_mm, min_gap, min_pause
+        self.finished = None
         self.s, self.pauses, self.z_low, self.start = [], [], None, None
     def feed(self, t, x, y, z):
         if self.s and t - self.s[-1][0] < self.min_gap: return           # closer samples only add jitter
@@ -72,6 +73,7 @@ class Decoder:
         return flat and min(nu, nv) > 2.0 and u[0] * v[0] + u[1] * v[1] >= 0.9 * nu * nv
     def read(self):
         """{'pattern': 'SSL..', 'text': letters so far ('?' = a group that is not a character), 'partial': pauses of the next letter}"""
+        if self.finished is not None: return self.finished.copy()
         good = []
         for p in self.pauses:
             ok = self._interior(p)
@@ -85,9 +87,10 @@ class Decoder:
             word += "S" if d < (SHORT + LONG) / 2 else "L" if d < LONG + 1.5 else "?"
         for k in range(0, len(word), WIDTH):
             if word[k:k + WIDTH] == STOP:
-                return {"pattern": word[:k + WIDTH], "text": "".join(
+                self.finished = {"pattern": word[:k + WIDTH], "text": "".join(
                     BY_PATTERN.get(word[j:j + WIDTH], "?") for j in range(0, k, WIDTH)),
                     "partial": "", "ended": True}
+                return self.finished.copy()
         full = len(word) // WIDTH * WIDTH
         text = "".join(BY_PATTERN.get(word[k:k + WIDTH], "?") for k in range(0, full, WIDTH))
         return {"pattern": word, "text": text, "partial": word[full:], "ended": False}

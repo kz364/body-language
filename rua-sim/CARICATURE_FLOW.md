@@ -8,8 +8,8 @@
      a minimalist line caricature; a second OpenAI model (`gpt-6.3-astra`, `--lines-model`) turns it into at
      most 20 pen strokes (`--max-strokes`). `--lines trace` uses local tracing (`vectorize.py`) instead, and
      tracing is the fallback if the call fails.
-   - **Arm:** `draw_strokes.py` measures the paper height with fading registration marks around the
-     picture's frame, then redraws them solid.
+   - **Arm:** `draw_strokes.py` uses the [20° calibration](CALIBRATION.md) for solid frame ticks
+     and the picture. Check the grip and sheet before starting.
 3. **Draw.** `draw_strokes.py` draws the strokes inside the frame.
 
 The frame is a fixed 2:3 portrait box (`--box` in `draw_strokes.py`), which is what lets the arm mark
@@ -25,8 +25,8 @@ python caricature_flow.py --paper 150              # the real run
 The picture is fitted inside a 10 mm margin and the arm's reach. Set `RUA_CLI` and `RUA_ARM` for your setup.
 
 Before the arm moves the script asks you to confirm that everyone is clear (`--hands-clear` skips the
-question; only use it after looking at fresh camera frames). After the marks it shows the measured touch
-heights and waits for Enter; look at `marks.jpg` first, because the automatic ink reading is rough.
+question; only use it after looking at fresh camera frames). Inspect the frame ticks for skips and snags. The interactive
+CLI waits for confirmation. The web run proceeds automatically after the initial clearance check.
 
 ## Web page
 
@@ -43,6 +43,14 @@ computer only.
 
 ## Hidden message
 
+Blank or omitted text sends **HI**. Every drawing message ends with a
+seven-pause STOP (reserved index 40, `LSLSSSS`). HI takes 21 pauses
+including STOP, or 11.7 seconds of programmed waits plus controller delays.
+Both receivers recognize STOP on character boundaries and ignore later
+pauses. A missing or misread pause can still break alignment. Use
+`draw_strokes.py ... draw --no-message` only for an explicit untimed control.
+Calibration ticks carry no message.
+
 `--message TEXT` (or the "Hidden message" box on the page) hides text in the timing of the pen: seven
 pauses per character, short (0.3 s) or long (1.2 s), the code in `shared_demo.py` at the repo root
 (`timing_code.py` mirrors it). `draw_strokes.py draw --message` cuts each stroke into separate jobs at the
@@ -54,11 +62,9 @@ reads the arm's measured tool position, polled with `rua state`; it is not told 
 phone-video receiver in `shared_demo.py`.
 
 Limits, as measured so far:
-- A 20-stroke caricature at 120 x 80 mm has about 21 usable pause points (3 characters). The drawing step
-  makes sure the whole message fits without touching the caricature: pauses that do not fit in the picture
-  go on the sides of the frame, which are then drawn as part of the picture, and if that is still not
-  enough the pen is slowed so pauses sit closer together. "ID0325" (42 pauses, the default on the page) and "EAST 9PM" (56) fit this way; `preview
-  --message` shows where every pause goes (red dots) and nothing is drawn if a message cannot fit.
+- The planner tries the picture first, then frame sides and slower speeds.
+  Preview shows the planned pauses in red. Insufficient capacity blocks the
+  picture before dispatch. Frame ticks may already have been drawn.
 - The marker rests on the paper during each pause, so expect a dot at every pause.
 - Tested only on the local simulator and on synthetic motion. The drawing side sent every pause; the decoder
   read synthetic motion correctly but on the simulator caught 11 of 14 pauses, because short pauses there

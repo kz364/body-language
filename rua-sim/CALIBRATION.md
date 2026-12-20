@@ -1,5 +1,24 @@
 # SO-101 marker calibration · 20 December 2026
 
+## Drawing defaults
+
+The CLI, caricature workflow and web page use `portrait20` on
+`host3-robot2-arm1`. Use `--paper 150` for a sheet starting at X 150 mm.
+The frame and ink must fit inside nominal tip X 225–320 and Y ±32 mm.
+The planner interpolates between constant-height lines in the CSV, uses
+the measured lift and quaternion, and adds zero pressure. It splits
+strokes at X reversals before encoding. Range numbers refer to those
+split strokes. No automatic retries follow failed portrait jobs.
+
+Missing or modified data, a different arm, incompatible pressure or lift,
+and out-of-bounds paths block the portrait job. Review the mesh and CSV
+digest together when recalibrating. The software cannot verify the grip,
+sheet height or actual ink. Check short horizontal and inward marks
+under supervision after a sheet or grip change. The center can skip.
+For the separate upright setup, explicitly select `--profile upright`
+and measure fresh first-touch points. Upright ticks and drawing require
+at least three non-collinear measurements.
+
 ## Portrait demo · 20° outward lean
 
 [33 fresh-sheet marks and wrist observations](portrait-20deg.csv).

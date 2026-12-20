@@ -19,7 +19,9 @@ Read the [20° calibration and direction limits](rua-sim/CALIBRATION.md)
 before drawing. Near the arm, use local writing heights around 73.3–73.6
 mm for a short check. Favor inward travel. Outward snagging was reported
 on the previous sheet, and fresh outward probes produced only dots.
-The calibration does not change drawing defaults automatically.
+The RUA drawing CLI and web flow now default to the bounded portrait20
+profile. The integrated workflow has only been tested offline. Check
+horizontal and inward strokes on the current sheet before a full drawing.
 
 ## Integration
 
