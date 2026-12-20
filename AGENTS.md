@@ -18,6 +18,14 @@ Update the trial log in FINDINGS.md after each hardware experiment. Include
 the drawing, protocol, actual result, interruptions and camera-only readout.
 Keep the answer key and this log out of Bob's input.
 
+## Default video format
+
+Show the phone side view with decoding on the left and the synchronized
+wrist feed on the right. Record both continuously in the same take using
+[dual_capture.py](dual_capture.py). See the [video workflow](FINDINGS.md#video-workflow).
+Bob receives only the phone view. Add the wrist view in editing after
+decoding. Keep displayed pauses in real seconds even on a sped-up export.
+
 ## Current one-way demo
 
 Follow [DEMO.md](DEMO.md) first. Alice and Bob share the seven-hold alphabet

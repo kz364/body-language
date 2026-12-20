@@ -81,3 +81,24 @@ Freeze the receiver before recording a new, undisclosed five-letter word.
 Use blank paper, keep the phone fixed, and save an uninterrupted take.
 Compare the camera-only result with the sender after decoding. Report
 ambiguous symbols and any drift. Use the same plain plan to measure overhead.
+
+## Video workflow
+
+1. Identify both feeds from fresh frames. Start [record_views](dual_capture.py)
+   with the existing RUA client, a new private folder, two fresh asyncio
+   events (stop, ready) and the verified phone and wrist names. Monitor the
+   recorder task for failure or timeout while waiting for ready. Check both
+   frame sequences and cadence before motion. Keep recording through the
+   final lift. Set stop and await the recorder in cleanup.
+2. Give Bob only the phone_side folder. Decode at original speed. In the
+   edit, align both views using the midpoint of each request interval on
+   the shared monotonic clock. Inspect a common lift for camera lag. Keep
+   gaps visible and avoid pairing unrelated takes.
+3. Place the decoded phone video on the left and the wrist feed on the
+   right. Retain both aspect ratios. Speed up the finished composite for
+   short submissions, preserving the measured seconds in the overlay.
+   Check the beginning, middle and end before delivery.
+4. Requiring both cameras for RUA motion does not save both feeds locally.
+   The rainbow run saved only two local wrist stills. RUA Cloud provides
+   session downloads only after the shared session ends. Never disconnect
+   a teammate to get footage. Label any interim stills explicitly.
