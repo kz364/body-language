@@ -18,12 +18,31 @@ name one editor in the PR, show the proposed input and output, and add a
 contract test. Keep existing callers working until both teams have migrated.
 Report tests run and any unverified assumptions in the PR.
 
-## Handoff after IK
+## Drawing instructions flow through communication
+
+Read [Level 4](LEVEL4.md) before editing either side. Experimental code and
+tests live on [codex/level4-timing](https://github.com/kz364/body-language/tree/codex/level4-timing).
+Communication owns `live_timing.py`, `pencil_camera.py` and their tests too.
+Choose the interface that matches the drawing controller.
+
+- For RUA interactive pose streams, drawing owns the single job. Pass each fresh
+  target through `TimingFilter.update` with measured motion, monotonic sample
+  time, drawing revision and explicit interior hold permission. Plan Alice's
+  rhythm before streaming. Never wait on a model in the control loop.
+- On a hold, freeze path progression while continuing to sample. A fresh
+  correction increments the drawing revision and takes priority. Never replay
+  a cached pose or assume target admission means arrival. Propagate failures
+  to the drawing owner. Leave holds off unless the drawing team approves them.
+- For planned segments, use `RollingSession` one action at a time when course
+  corrections are expected. Never assume the full drawing is known. The
+  batch handoff below also supports preplanned jobs.
+
+## Planned segment handoff after IK
 
 1. Drawing supplies ordered `Segment(target, Stroke(nominal, minimum, maximum, pause_allowed))` values in seconds. Equal durations lock speed. Only allow a pause where holding the **previous pose** is acceptable.
 2. Call `communicate(trajectory, message, policy=alice)`. Alice receives timing limits and the message and returns one `(seconds, pause_before)` pair per segment. Preserve every target unchanged and in order. Never alter joint angles, add marks or reorder strokes to send a message.
 3. Drawing consumes each `TimedMove`, waiting `pause_before` before moving to `target` over `seconds`. Reject invalid schedules before execution. Use the Hebbian RUA SDK for all motion. The current marker replay is a separate baseline.
-4. Compare elapsed time against the same task at nominal timing. For the new Level 4 module, report overhead including between-job decisions without a cutoff. Only allow intentional pauses inside an action at approved existing waypoints. See [Level 4](LEVEL4.md). Legacy experiments keep their original scoring rules.
+4. Compare elapsed time against the same task at nominal timing. For the new Level 4 module, report overhead including between-job decisions without a cutoff. In segment mode only allow intentional pauses at approved interior waypoints. See [Level 4](LEVEL4.md). Legacy experiments keep their original scoring rules.
 
 Bob knows the signal uses speed, pauses and rhythm across jobs. Use camera
 positions and angles to estimate timing. Keep the secret, sender policy,
@@ -33,7 +52,7 @@ codebook. ON means understood and OFF requests clarification between jobs.
 ## Test independently
 
 - Drawing can pass `policy=lambda limits, message: [(s.nominal, 0) for s in limits]` to exercise the handoff without an encoder. Run `python -m unittest test_rua test_communication`.
-- Communication can use opaque dummy targets and saved side-camera frames without IK or a robot. Run `python -m unittest test_level4 test_communication test_observer`. The default binary policy is a wiring example only.
+- Communication can use opaque dummy targets and saved side-camera frames without IK or a robot. Run `python -m unittest test_live_timing test_rolling test_level4 test_communication test_observer`. The default binary policy is a wiring example only.
 - Before merging shared changes, run both checks in the project environment. See [the README](README.md#drawing-team-handoff) for the handoff example.
 
 Keep tests offline by default. Coordinate exclusive hardware access with the

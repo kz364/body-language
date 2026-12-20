@@ -4,6 +4,16 @@ Can two agents communicate through a robot’s movements while it does its assig
 
 Alice controls a simulated SO-101 arm through the [Hebbian RUA SDK](https://github.com/Hebbian-Robotics/rua). Bob sees a fixed side view. An evaluator draws the secret after any initial exchange and checks the answer against the physical result. In the fixed-route experiment the job specifies every waypoint in advance. Alice can change movement duration and pause before moves. A successful run requires the right message, completed work, and at most 20% extra elapsed time per job and across the full sequence.
 
+## Level 4 with live drawing instructions
+
+Read the [integration guide](LEVEL4.md) and [team rules](AGENTS.md). The
+[communication branch](https://github.com/kz364/body-language/tree/codex/level4-timing)
+supports corrected actions and an experimental filter for an existing RUA
+interactive job. It can request holds during approved movement without a
+complete drawing plan. This experiment tracks overhead without a cutoff.
+Physical drawing with the filter remains unverified. The original fixed-route
+experiments retain their 20% limit.
+
 ## Drawing team handoff
 
 [communication.py](communication.py) sits after path planning and IK, before RUA execution. The drawing team supplies ordered targets with durations in seconds. Set all three durations equal to lock a move. Pauses default to disabled.
