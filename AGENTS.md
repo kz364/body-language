@@ -5,6 +5,16 @@ Start from current `origin/main` on a separate branch per task, for example
 Keep unrelated edits and recordings out of your commits. Use separate checkouts
 if two agents are editing concurrently on the same machine.
 
+## Current demo
+
+Follow [DEMO.md](DEMO.md) first. Alice and Bob share the five-hold decimal
+code in `shared_demo.py`. Communication owns that file and `test_shared_demo.py`.
+Use only the phone_side stream for Bob. Keep wrist images, commanded targets,
+telemetry, credentials and the secret out of his process. No fallback cameras.
+Use the existing drawing-owned RUA stream and maintain course corrections.
+Run `uv run --extra mujoco python -m unittest test_shared_demo` on the
+communication branch. Zero-shot Level 4 is a future experiment.
+
 ## Who changes what
 
 | Area | Primary files | Responsibility |
