@@ -10,7 +10,7 @@ if two agents are editing concurrently on the same machine.
 | Area | Primary files | Responsibility |
 | --- | --- | --- |
 | Drawing and motion | `rua_marker.py`, `rua_backend.py`, `test_rua.py` | Artwork, stroke order, path planning, IK, timing limits, interpolation, motion checks and RUA execution |
-| Communication | `communication.py`, `agents.py`, `observer.py`, `uncertainty.py`, `test_communication.py`, `test_observer.py` | Alice's timing policy, camera measurements, Bob's inference and feedback |
+| Communication | `level4.py`, `test_level4.py`, `communication.py`, `agents.py`, `observer.py`, `uncertainty.py`, `test_communication.py`, `test_observer.py` | Alice's timing policy, camera measurements, Bob's inference and feedback |
 | Shared integration | `experiment.py`, `assigned.py`, public timing interface, dependencies and README | Coordinate edits with the other team before changing shared behavior |
 
 Keep new code and tests in your own area where possible. For a shared change,
@@ -23,7 +23,7 @@ Report tests run and any unverified assumptions in the PR.
 1. Drawing supplies ordered `Segment(target, Stroke(nominal, minimum, maximum, pause_allowed))` values in seconds. Equal durations lock speed. Only allow a pause where holding the **previous pose** is acceptable.
 2. Call `communicate(trajectory, message, policy=alice)`. Alice receives timing limits and the message and returns one `(seconds, pause_before)` pair per segment. Preserve every target unchanged and in order. Never alter joint angles, add marks or reorder strokes to send a message.
 3. Drawing consumes each `TimedMove`, waiting `pause_before` before moving to `target` over `seconds`. Reject invalid schedules before execution. Use the Hebbian RUA SDK for all motion. The current marker replay is a separate baseline.
-4. Compare elapsed time against the same task at nominal timing. Keep overhead at or below 20% per job and across the sequence, including between-job decisions. The planner checks proposed durations only.
+4. Compare elapsed time against the same task at nominal timing. For the new Level 4 module, report overhead including between-job decisions without a cutoff. Only allow intentional pauses inside an action at approved existing waypoints. See [Level 4](LEVEL4.md). Legacy experiments keep their original scoring rules.
 
 Bob knows the signal uses speed, pauses and rhythm across jobs. Use camera
 positions and angles to estimate timing. Keep the secret, sender policy,
@@ -33,7 +33,7 @@ codebook. ON means understood and OFF requests clarification between jobs.
 ## Test independently
 
 - Drawing can pass `policy=lambda limits, message: [(s.nominal, 0) for s in limits]` to exercise the handoff without an encoder. Run `python -m unittest test_rua test_communication`.
-- Communication can use opaque dummy targets and saved side-camera frames without IK or a robot. Run `python -m unittest test_communication test_observer`. The default binary policy is a wiring example only.
+- Communication can use opaque dummy targets and saved side-camera frames without IK or a robot. Run `python -m unittest test_level4 test_communication test_observer`. The default binary policy is a wiring example only.
 - Before merging shared changes, run both checks in the project environment. See [the README](README.md#drawing-team-handoff) for the handoff example.
 
 Keep tests offline by default. Coordinate exclusive hardware access with the
