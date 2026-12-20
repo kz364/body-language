@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Robot Artist in Residence</title><style>
-:root{color-scheme:light;--wall:#f2f0ea;--card:#fbfaf7;--white:#fff;--ink:#1c1c1a;--mute:#5d5b55;--hair:#cdc9be;--moulding:#2b2824;--accent:#1f4a3d;--stop:#8a2a2a;
- --serif:Didot,"Bodoni 72","Bodoni MT","Hoefler Text",Garamond,"Times New Roman",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+<title>Robot Artist in Residence</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Lora:ital@0;1&display=swap"><style>
+:root{color-scheme:light;--wall:#d9e0d0;--card:#fbf9f1;--white:#fffdf8;--ink:#2c3a2b;--mute:#52604f;--hair:#c5c9b3;--moulding:#9c8a4e;--accent:#4a6548;--stop:#8c3a3a;--gilt:#9c8a4e;--giltdark:#75672f;--panel:#f4f1e6;
+ --serif:"Playfair Display",Didot,"Bodoni 72","Bodoni MT","Hoefler Text",Garamond,"Times New Roman",Georgia,serif;--sans:"Lora",Georgia,"Times New Roman",serif;--ui:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:16px/1.5 var(--sans);color:var(--ink);background:var(--wall)}
 main{max-width:1360px;margin:0 auto;padding:64px 40px 96px}
@@ -70,6 +70,34 @@ pre{margin:14px 0 0;height:280px;overflow:auto;white-space:pre-wrap;overflow-wra
 .decode-letters{display:flex;flex-wrap:wrap;gap:5px;min-height:44px;margin-top:8px;font-family:Didot,"Bodoni 72","Bodoni MT","Hoefler Text",Garamond,Georgia,serif;font-size:28px;line-height:40px}
 .decode-letters span{display:inline-block;min-width:24px;text-align:center;border-bottom:1px solid #1f1e1b}.decode-letters span.sp{border-bottom-color:#cfcabd}.decode-letters span.tick{border:0;min-width:0;font-size:13px;letter-spacing:.1em;color:#7a786f;font-family:ui-monospace,Menlo,monospace}
 .decode-note{font-size:13px;color:#5b5a55;margin-top:6px}
+
+/* Petit Trianon: sage and cream panelling, soft antique gilt */
+body{padding:22px}
+main{background:var(--panel);border:1px solid var(--gilt);outline:1px solid var(--gilt);outline-offset:6px;padding:48px 40px 56px;max-width:1380px}
+header{margin-bottom:52px}header::before{content:"";display:block;width:120px;height:34px;margin:0 auto 12px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2034%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239c8a4e%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M60%2030c-10-12-10-20%200-26%2010%206%2010%2014%200%2026z%22/%3E%3Cpath%20d%3D%22M52%2028C40%2030%2030%2024%2026%2014c8-2%2016%202%2020%208M68%2028c12%202%2022-4%2026-14-8-2-16%202-20%208%22/%3E%3Cpath%20d%3D%22M24%2026C14%2028%206%2024%202%2018c8-2%2014%200%2018%204M96%2026c10%202%2018-2%2022-8-8-2-14%200-18%204%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2213%22%20r%3D%222.4%22%20fill%3D%22%239c8a4e%22/%3E%3C/svg%3E") center/contain no-repeat}
+header::after{border-top-color:var(--gilt);width:120px}
+.kicker{font-family:var(--serif);font-size:14px;letter-spacing:.34em}h1{font-weight:500}p.sub{font-style:italic;font-size:17px}
+.work{display:flex;flex-direction:column;align-items:center}
+.work::before{content:"";width:120px;height:34px;margin-bottom:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2034%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239c8a4e%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M60%2030c-10-12-10-20%200-26%2010%206%2010%2014%200%2026z%22/%3E%3Cpath%20d%3D%22M52%2028C40%2030%2030%2024%2026%2014c8-2%2016%202%2020%208M68%2028c12%202%2022-4%2026-14-8-2-16%202-20%208%22/%3E%3Cpath%20d%3D%22M24%2026C14%2028%206%2024%202%2018c8-2%2014%200%2018%204M96%2026c10%202%2018-2%2022-8-8-2-14%200-18%204%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2213%22%20r%3D%222.4%22%20fill%3D%22%239c8a4e%22/%3E%3C/svg%3E") center/contain no-repeat}
+.frame{position:relative;width:100%;border:3px solid var(--gilt);outline:1px solid var(--giltdark);outline-offset:-9px;background:#f6f2e4;padding:26px;box-shadow:0 10px 24px rgba(50,60,40,.16);
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2030%2030%22%3E%3Cg%20transform%3D%22rotate%280%2015%2015%29%22%3E%3Cpath%20d%3D%22M2%2028V10C2%205%205%202%2010%202h18M8%2028V14c0-4%202-6%206-6h14%22%20fill%3D%22none%22%20stroke%3D%22%239c8a4e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%239c8a4e%22/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2030%2030%22%3E%3Cg%20transform%3D%22rotate%2890%2015%2015%29%22%3E%3Cpath%20d%3D%22M2%2028V10C2%205%205%202%2010%202h18M8%2028V14c0-4%202-6%206-6h14%22%20fill%3D%22none%22%20stroke%3D%22%239c8a4e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%239c8a4e%22/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2030%2030%22%3E%3Cg%20transform%3D%22rotate%28180%2015%2015%29%22%3E%3Cpath%20d%3D%22M2%2028V10C2%205%205%202%2010%202h18M8%2028V14c0-4%202-6%206-6h14%22%20fill%3D%22none%22%20stroke%3D%22%239c8a4e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%239c8a4e%22/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2030%2030%22%3E%3Cg%20transform%3D%22rotate%28270%2015%2015%29%22%3E%3Cpath%20d%3D%22M2%2028V10C2%205%205%202%2010%202h18M8%2028V14c0-4%202-6%206-6h14%22%20fill%3D%22none%22%20stroke%3D%22%239c8a4e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%239c8a4e%22/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-size:30px 30px;background-position:left 5px top 5px,right 5px top 5px,right 5px bottom 5px,left 5px bottom 5px}
+.stage{background:#fffdf8;border:1px solid var(--giltdark);box-shadow:0 0 0 12px #fdfbf4;font-size:16px}
+.cartel{display:block;text-align:center;background:none;border:0;border-top:1px solid var(--gilt);border-bottom:1px solid var(--gilt);padding:9px 18px;margin-top:20px;max-width:none;min-width:60%}
+.cartel .no{display:inline;font-size:14px;letter-spacing:.2em;color:var(--ink);padding:0}.cartel .no::after{content:" \00b7 "}
+.cartel h2{display:inline;font-family:var(--serif);font-size:13px;letter-spacing:.22em}
+.cartel p{font-size:15px;color:var(--mute);margin-top:2px}.cartel p.fr{font-family:var(--serif);font-style:italic;font-size:13px;color:var(--mute)}
+.row{justify-content:center}.desk .row{justify-content:flex-start}
+button,select,input{font-family:var(--ui)}button,select,input[type=number]{border-color:var(--giltdark);border-radius:0;background:var(--white)}
+button.go,button.stop{font-family:var(--serif);text-transform:uppercase;letter-spacing:.14em;font-weight:400;font-size:15px;min-height:44px}button.go{border-color:var(--gilt)}
+button.go:hover:not(:disabled){background:#3b5239;border-color:var(--gilt)}
+.below{border-top:1px solid var(--gilt);margin-top:56px;padding-top:44px}
+.desk{border-color:var(--gilt);background:var(--card)}.desk>h2{font-family:var(--serif);font-size:13px;letter-spacing:.24em;color:var(--mute);border-bottom-color:var(--hair)}
+.decode{text-align:center;border:1px solid var(--gilt);background:var(--card);padding:14px 14px 12px;margin-top:22px}
+.decode-h{font-family:var(--serif);font-size:12px;letter-spacing:.24em;color:var(--mute)}
+.decode-letters{justify-content:center;font-family:var(--serif);color:var(--ink)}.decode-letters span{border-bottom:2px solid var(--gilt)}.decode-note{font-style:italic;color:var(--mute)}
+pre{border-color:var(--hair)}.shots img{border-color:var(--gilt)}
+#message{border-color:var(--giltdark)!important;background:var(--white)!important}
+@media(max-width:620px){body{padding:10px}main{padding:32px 16px 40px;outline-offset:3px}.frame{padding:20px}}
 </style></head><body><main>
 <header><p class="kicker">Caricatures in pen</p><h1>Robot Artist in Residence</h1>
 <p class="sub">Drop a photo or take one, then run. The photo is sent to OpenAI, which makes the caricature and its pen strokes. The arm then draws them on paper.</p></header>
