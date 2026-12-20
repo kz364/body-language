@@ -1,0 +1,834 @@
+{
+ "schema": "body-language/drawing-moves",
+ "version": 1,
+ "source": "mint-tin",
+ "frame": "RUA world frame, metres: +x forward, +y robot's left, +z up; z=0 is the paper; positions are the pencil tip",
+ "bounds": {
+  "x": [
+   0.15983505674343118,
+   0.23016494325656883
+  ],
+  "y": [
+   -0.055,
+   0.054999999999999986
+  ]
+ },
+ "settings": {
+  "lift_m": 0.008,
+  "draw_speed": 0.04,
+  "travel_speed": 0.08,
+  "vertical_speed": 0.03,
+  "min_seconds": 0.05,
+  "approach_seconds": 2.0,
+  "draw_range": [
+   0.8,
+   1.5
+  ],
+  "air_range": [
+   0.65,
+   1.5
+  ]
+ },
+ "summary": {
+  "moves": 42,
+  "strokes": 2,
+  "pen_down_m": 0.4788,
+  "nominal_seconds": 16.16,
+  "by_kind": {
+   "travel": 2,
+   "lower": 2,
+   "draw": 36,
+   "lift": 2
+  }
+ },
+ "strokes": [
+  [
+   [
+    0.18486,
+    0.05388
+   ],
+   [
+    0.17771,
+    0.055
+   ],
+   [
+    0.17166,
+    0.0541
+   ],
+   [
+    0.16693,
+    0.05148
+   ],
+   [
+    0.16375,
+    0.04742
+   ],
+   [
+    0.16237,
+    0.04221
+   ],
+   [
+    0.15984,
+    -0.03353
+   ],
+   [
+    0.16042,
+    -0.03941
+   ],
+   [
+    0.16247,
+    -0.04425
+   ],
+   [
+    0.16584,
+    -0.04803
+   ],
+   [
+    0.17036,
+    -0.05072
+   ],
+   [
+    0.1759,
+    -0.0523
+   ],
+   [
+    0.21258,
+    -0.055
+   ]
+  ],
+  [
+   [
+    0.23016,
+    0.03325
+   ],
+   [
+    0.22814,
+    -0.04198
+   ],
+   [
+    0.22731,
+    -0.04707
+   ],
+   [
+    0.22529,
+    -0.05095
+   ],
+   [
+    0.22212,
+    -0.05358
+   ],
+   [
+    0.21787,
+    -0.05494
+   ],
+   [
+    0.21258,
+    -0.055
+   ],
+   [
+    0.18029,
+    -0.05077
+   ],
+   [
+    0.17516,
+    -0.04936
+   ],
+   [
+    0.17116,
+    -0.04696
+   ],
+   [
+    0.16833,
+    -0.04362
+   ],
+   [
+    0.16668,
+    -0.03935
+   ],
+   [
+    0.16626,
+    -0.03421
+   ],
+   [
+    0.16896,
+    0.04103
+   ],
+   [
+    0.16992,
+    0.04649
+   ],
+   [
+    0.17198,
+    0.05049
+   ],
+   [
+    0.17515,
+    0.05305
+   ],
+   [
+    0.17944,
+    0.05418
+   ],
+   [
+    0.18486,
+    0.05388
+   ],
+   [
+    0.2185,
+    0.04813
+   ],
+   [
+    0.22281,
+    0.04681
+   ],
+   [
+    0.22618,
+    0.04467
+   ],
+   [
+    0.22857,
+    0.0417
+   ],
+   [
+    0.22991,
+    0.0379
+   ],
+   [
+    0.23016,
+    0.03325
+   ]
+  ]
+ ],
+ "moves": [
+  {
+   "kind": "travel",
+   "stroke": 0,
+   "to": [
+    0.18486,
+    0.05388,
+    0.008
+   ],
+   "starts_on_paper": false,
+   "ends_on_paper": false,
+   "nominal": 2.0,
+   "minimum": 1.3,
+   "maximum": 3.0,
+   "pause_allowed": true
+  },
+  {
+   "kind": "lower",
+   "stroke": 0,
+   "to": [
+    0.18486,
+    0.05388,
+    0.0
+   ],
+   "starts_on_paper": false,
+   "ends_on_paper": true,
+   "nominal": 0.2667,
+   "minimum": 0.1733,
+   "maximum": 0.4,
+   "pause_allowed": true
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.17771,
+    0.055,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1808,
+   "minimum": 0.1446,
+   "maximum": 0.2711,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.17166,
+    0.0541,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.153,
+   "minimum": 0.1224,
+   "maximum": 0.2295,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.16693,
+    0.05148,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1353,
+   "minimum": 0.1082,
+   "maximum": 0.2029,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.16375,
+    0.04742,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1289,
+   "minimum": 0.1031,
+   "maximum": 0.1933,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.16237,
+    0.04221,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1346,
+   "minimum": 0.1077,
+   "maximum": 0.202,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.15984,
+    -0.03353,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 1.8946,
+   "minimum": 1.5156,
+   "maximum": 2.8418,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.16042,
+    -0.03941,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1477,
+   "minimum": 0.1182,
+   "maximum": 0.2216,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.16247,
+    -0.04425,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1314,
+   "minimum": 0.1051,
+   "maximum": 0.1972,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.16584,
+    -0.04803,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1265,
+   "minimum": 0.1012,
+   "maximum": 0.1897,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.17036,
+    -0.05072,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1316,
+   "minimum": 0.1053,
+   "maximum": 0.1975,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.1759,
+    -0.0523,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1438,
+   "minimum": 0.1151,
+   "maximum": 0.2158,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 0,
+   "to": [
+    0.21258,
+    -0.055,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.9197,
+   "minimum": 0.7357,
+   "maximum": 1.3795,
+   "pause_allowed": false
+  },
+  {
+   "kind": "lift",
+   "stroke": 0,
+   "to": [
+    0.21258,
+    -0.055,
+    0.008
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": false,
+   "nominal": 0.2667,
+   "minimum": 0.1733,
+   "maximum": 0.4,
+   "pause_allowed": false
+  },
+  {
+   "kind": "travel",
+   "stroke": 1,
+   "to": [
+    0.23016,
+    0.03325,
+    0.008
+   ],
+   "starts_on_paper": false,
+   "ends_on_paper": false,
+   "nominal": 1.1248,
+   "minimum": 0.7311,
+   "maximum": 1.6872,
+   "pause_allowed": true
+  },
+  {
+   "kind": "lower",
+   "stroke": 1,
+   "to": [
+    0.23016,
+    0.03325,
+    0.0
+   ],
+   "starts_on_paper": false,
+   "ends_on_paper": true,
+   "nominal": 0.2667,
+   "minimum": 0.1733,
+   "maximum": 0.4,
+   "pause_allowed": true
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22814,
+    -0.04198,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 1.8815,
+   "minimum": 1.5052,
+   "maximum": 2.8223,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22731,
+    -0.04707,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1288,
+   "minimum": 0.1031,
+   "maximum": 0.1932,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22529,
+    -0.05095,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1093,
+   "minimum": 0.0875,
+   "maximum": 0.164,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22212,
+    -0.05358,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.103,
+   "minimum": 0.0824,
+   "maximum": 0.1545,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.21787,
+    -0.05494,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1117,
+   "minimum": 0.0894,
+   "maximum": 0.1675,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.21258,
+    -0.055,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1321,
+   "minimum": 0.1057,
+   "maximum": 0.1982,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.18029,
+    -0.05077,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.8142,
+   "minimum": 0.6513,
+   "maximum": 1.2212,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.17516,
+    -0.04936,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.133,
+   "minimum": 0.1064,
+   "maximum": 0.1995,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.17116,
+    -0.04696,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1166,
+   "minimum": 0.0932,
+   "maximum": 0.1748,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.16833,
+    -0.04362,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1097,
+   "minimum": 0.0878,
+   "maximum": 0.1646,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.16668,
+    -0.03935,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1142,
+   "minimum": 0.0914,
+   "maximum": 0.1714,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.16626,
+    -0.03421,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1291,
+   "minimum": 0.1033,
+   "maximum": 0.1937,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.16896,
+    0.04103,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 1.882,
+   "minimum": 1.5056,
+   "maximum": 2.823,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.16992,
+    0.04649,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1385,
+   "minimum": 0.1108,
+   "maximum": 0.2078,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.17198,
+    0.05049,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1126,
+   "minimum": 0.0901,
+   "maximum": 0.1689,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.17515,
+    0.05305,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1019,
+   "minimum": 0.0815,
+   "maximum": 0.1528,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.17944,
+    0.05418,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1109,
+   "minimum": 0.0887,
+   "maximum": 0.1663,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.18486,
+    0.05388,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1357,
+   "minimum": 0.1085,
+   "maximum": 0.2035,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.2185,
+    0.04813,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.8533,
+   "minimum": 0.6826,
+   "maximum": 1.2799,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22281,
+    0.04681,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1128,
+   "minimum": 0.0902,
+   "maximum": 0.1691,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22618,
+    0.04467,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.0998,
+   "minimum": 0.0799,
+   "maximum": 0.1498,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22857,
+    0.0417,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.0951,
+   "minimum": 0.0761,
+   "maximum": 0.1427,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.22991,
+    0.0379,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1008,
+   "minimum": 0.0807,
+   "maximum": 0.1513,
+   "pause_allowed": false
+  },
+  {
+   "kind": "draw",
+   "stroke": 1,
+   "to": [
+    0.23016,
+    0.03325,
+    0.0
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": true,
+   "nominal": 0.1164,
+   "minimum": 0.0931,
+   "maximum": 0.1745,
+   "pause_allowed": false
+  },
+  {
+   "kind": "lift",
+   "stroke": 1,
+   "to": [
+    0.23016,
+    0.03325,
+    0.008
+   ],
+   "starts_on_paper": true,
+   "ends_on_paper": false,
+   "nominal": 0.2667,
+   "minimum": 0.1733,
+   "maximum": 0.4,
+   "pause_allowed": false
+  }
+ ]
+}

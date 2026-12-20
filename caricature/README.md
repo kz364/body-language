@@ -34,6 +34,39 @@ With the defaults, Lincoln is 43 strokes, 1.2 m of line and 365 moves, about
 61 s at nominal speed. The drawing is 15 × 7 cm, from 12 to 27 cm in front of
 the base.
 
+## Simple objects
+
+The [paper cup](examples/simple-objects/cup/preview.png) and
+[yellow mango-mint tin](examples/simple-objects/mint-tin/preview.png) are
+hand-drawn presets based on reference photos. Each uses two pencil strokes.
+The cup has a tapered body and an oval rim. The tin has a rounded lid and a
+lower edge. The color fills are part of the previews.
+
+From `caricature/`, regenerate both examples with `uv run python
+simple_objects.py --out examples/simple-objects`. This script uses Pillow and
+the same `moves.py` exporter as the face generator. It works offline and
+accepts `--area X0 X1 Y0 Y1` to fit a different paper area. Each object has
+its own `preview.png`, `strokes.json`, and `moves.json`.
+
+### Simulator results
+
+The drawings ran sequentially through the local RUA SDK and the MuJoCo SO-101
+fixture. The runner maps the paper plane to the simulator's side-view plane,
+uses the lift moves to offset the arm from that plane, and traces measured tip
+motion during draw moves. The ink is virtual, with no pencil contact model.
+
+| Drawing | Completed moves | Simulated motion | Wall time | Max projected endpoint error |
+| --- | ---: | ---: | ---: | ---: |
+| [Paper cup](examples/simple-objects/cup/simulator.png) | 40/40 | 27.04 s | 56.95 s | 4.36 mm |
+| [Yellow mint tin](examples/simple-objects/mint-tin/simulator.png) | 42/42 | 27.80 s | 65.25 s | 4.29 mm |
+
+After completing the [RUA simulator setup](../MUJOCO.md), run this from the
+repository root to generate new replays for the local dashboard.
+
+```sh
+uv run --extra mujoco python -m caricature.replay_objects runs/simple-objects-replay cup mint-tin
+```
+
 ## `moves.json` (schema `body-language/drawing-moves`, version 1)
 
 All positions are in the RUA world frame of the drawing arm, in metres. +x is

@@ -111,11 +111,12 @@ function stage(){
  for(const [x,y] of record.path||[])c.lineTo(x*960,(1-y)*960)
  c.stroke()
 }
-for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
- mode=b.dataset.mode
- for(const o of document.querySelectorAll('[data-mode]'))o.classList.toggle('active',o===b)
+function showMode(next){
+ mode=next
+ for(const button of document.querySelectorAll('[data-mode]'))button.classList.toggle('active',button.dataset.mode===mode)
  stage()
 }
+for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>showMode(button.dataset.mode)
 function choose(id){
  selected=id
  $('#live').classList.toggle('active',!selected)
@@ -129,7 +130,7 @@ async function refresh(){
  const all=await get('/catalog'), key=all.map(x=>x.id).join('|')
  if(key!==options||!$('#history').options.length){
  options=key
- $('#history').replaceChildren(new Option('Replay a trial…',''),...all.map(x=>new Option('L'+x.level+' · '+x.mode+' · '+x.id,x.id)))
+ $('#history').replaceChildren(new Option('Replay a trial…',''),...all.map(x=>new Option(x.mode==='drawing'?'Drawing · '+x.id.split('/').at(-1).replaceAll('-',' '):'L'+x.level+' · '+x.mode+' · '+x.id,x.id)))
  $('#history').value=selected
  }
  const item=selected?all.find(t=>t.id===selected):all[0]
@@ -139,19 +140,24 @@ async function refresh(){
  if(version===next)return
  const base='/trial/'+item.id+'/', r=await get(base+'data')
  record=r;prefix=base;version=next
- const done=r.answer!=null
- put('condition',[r.backend==='sandbox'?'2D sandbox':'MuJoCo / '+r.vision,'Level '+r.level,r.job_label|| (r.masked?'Masked inspection':''),r.message,r.mode,r.model,item.id].filter(Boolean).join('  ·  '))
+ const drawing=r.mode==='drawing', done=drawing?r.task_complete!=null:r.answer!=null
+ put('condition',[r.backend==='sandbox'?'2D sandbox':'MuJoCo / '+r.vision,drawing?'Drawing':'Level '+r.level,r.job_label|| (r.masked?'Masked inspection':''),r.message,drawing?'':r.mode,r.model,item.id].filter(Boolean).join('  ·  '))
+ $('.pair').hidden=drawing
+ $('aside article').hidden=drawing
+ $('[data-mode="grid"]').hidden=drawing
+ for(const id of ['coverage','distance','overhead','bits'])$('#'+id).parentElement.hidden=drawing
  for(const id of ['secret','answer']){
  const val=done?String(r[id]??'—'):'…'
  put(id,val); $('#'+id).style.fontSize=val.length>5?'22px':val.length>2?'clamp(22px,4vw,68px)':''
  }
- put('status',!done?'In progress':r.success?'Success · Exact match':r.exact?'Match · Task failed':'Mismatch')
- $('#status').style.color=!done?'':r.success?'#75f0de':'#ff873f'
+ put('status',!done?'In progress':drawing?(r.task_complete?'Drawing complete':'Drawing stopped'):r.success?'Success · Exact match':r.exact?'Match · Task failed':'Mismatch')
+ $('#status').style.color=!done?'':(drawing?r.task_complete:r.success)?'#75f0de':'#ff873f'
  put('coverage',r.coverage==null?'—':(r.coverage*100).toFixed(1)+'%')
  put('distance',num(r.distance));put('ratioName',r.actual?'Job time ×':'Distance ×');put('overhead',num(r.actual?.ratio??r.overhead,'×'))
  put('duration',num(r.duration,' s'));put('wall',num(r.actual?.wall??r.wall_seconds,' s'));put('bits',r.bits?.join(' ')||'—')
  put('protocol',r.protocol?.length?r.protocol.map((s,i)=>(i?'Bob':'Alice')+' — '+s).join('\n\n'):'No exchange recorded.')
- stage()
+ if(drawing&&mode==='grid')showMode('replay.gif')
+ else stage()
 }
 async function tick(){
  try{await (judge?refreshJudge():refresh())}
