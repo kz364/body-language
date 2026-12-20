@@ -119,3 +119,36 @@ folder before invoking the callback. Call the supplied capture check
 before every batch in addition to motion and operator checks. Verify
 the current starting pose and recalibrate if the grip or sheet changed.
 Do not reuse a previous session's starting coordinates.
+
+### Portrait baseline and pause selection
+
+A read-only 119.8 s recording captured the ongoing Lincoln drawing at
+about 9.5 phone and 9.7 wrist frames/s. Treat it as an unencoded sample.
+Only the phone entered the pause analysis. The wrist view was for context.
+Nine near-paper intervals spanned just 1–14.5 horizontal pixels each.
+Some of the motion is nearly invisible from the side. Apparent stillness
+alone cannot identify a symbol.
+
+For this framing the phone tracker used the dark tip in the sideways
+crop (330, 380, 444, 732), rejecting stray ink pixels outside 12 px
+laterally and 13 px vertically from the medians. The table varies only
+the minimum same-direction horizontal travel on each side of a pause,
+measured over 0.85 s. Counts are candidates before duration review.
+
+| Minimum travel per side | Portrait candidates | Rainbow candidates |
+| --- | ---: | ---: |
+| 2 px | 2 | 38 |
+| 3 px | 1 | 35 |
+| 3.5 px | 0 | 35 |
+| 4 px | 0 | 35 |
+| 5 px | 0 | 34 |
+| 6 px | 0 | 32 |
+
+The 3 px rule found a 0.432 s stop near 82.4 s and flagged it for review.
+No complete character decoded. At 4 px the rainbow still yielded the
+HELLO candidate with symbol 34 under review. Try 4 px at this scale on
+a new blind recording. The shipped diagnostic still uses 3 px. Keep
+the 0.3/1.2 s sender waits for the comparison and skip poorly projected
+segments. Carry beats across tasks as needed. A change of phone angle,
+scale or cadence warrants another baseline. These two recordings do
+not establish an optimal duration or a general false positive rate.
