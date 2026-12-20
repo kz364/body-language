@@ -15,6 +15,10 @@
 The frame is a fixed 2:3 portrait box (`--box` in `draw_strokes.py`), which is what lets the arm mark
 it before the picture exists.
 
+**Getting a small drawing?** At `--paper 150` the default profile fits an 84 × 56 mm
+picture. See [the large Lincoln layout](CALIBRATION.md#large-lincoln-layout)
+for the 240 mm trial, the stroke transform and the measurements needed to expand coverage.
+
 ```sh
 export OPENAI_API_KEY=...            # or put it in .env (git-ignored)
 python caricature_flow.py --paper 150 --dry-run    # photo, caricature and layout picture; arm does not move

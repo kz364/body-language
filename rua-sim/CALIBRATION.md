@@ -19,10 +19,100 @@ For the separate upright setup, explicitly select `--profile upright`
 and measure fresh first-touch points. Upright ticks and drawing require
 at least three non-collinear measurements.
 
+## Large Lincoln layout
+
+The large Lincoln run used **one stationary A4 sheet, long edge across the
+arm**, with the top of the hat toward robot +Y. Its 43 source strokes
+occupied a nominal **240 × 112.8 mm** rectangle (43.4% of A4 including
+white space). This was a separate, supervised 20° experiment. The outline
+had gaps, some stroke ends hooked and fine eye details merged. The last
+pen lift completed before the operator stopped the inspection move.
+
+### Why the web drawing is small
+
+The current [profile](portrait_calibration.py) already tilts the marker 20°.
+It limits tip X to 225–320 mm and Y to ±32 mm. The 95 × 64 mm region
+includes a 4 mm frame allowance on each side, leaving 87 × 56 mm for ink.
+At `--paper 150`, [the workflow](caricature_flow.py) reserves a fixed
+2:3 box before the image exists. Blank space inside the box also scales.
+
+| Layout | Height × width, viewed upright |
+| --- | ---: |
+| Default 2:3 box, automatic orientation | 84 × 56 mm |
+| Same box, forced 90° in the current profile | 56 × 37 mm |
+| Tight Lincoln stroke bounds in the current profile | 87 × 41 mm |
+| Historical Lincoln run with extended coverage | 240 × 112.8 mm |
+
+For an existing generated portrait, compare these **offline previews** from
+`rua-sim/`. Substitute the completed run's timestamp and measured near edge.
+Use a distinct filename so the previews have their own output folder.
+The second pass fits the visible strokes. Inspect each preview before
+the next command overwrites it. Both commands omit timing for comparison.
+
+```sh
+cp cloud-obs/flow_YYYYMMDD_HHMMSS/caricature.json cloud-obs/size_check.json
+python draw_strokes.py cloud-obs/size_check.json --paper 150 --box 0.15 0.10 preview --no-message
+python draw_strokes.py cloud-obs/size_check.json --paper 150 preview --no-message
+```
+
+The boxed command expects workflow coordinates in metres (X 0…0.15,
+Y ±0.05). For the original Lincoln JSON with X starting at 0.12 m, use
+the second command directly. It recentres the artwork from its bounds.
+
+Keep the physical paper offset accurate. Changing `--paper`, `--reach` or
+`--area` cannot extend the measured height map. A tight fit changes frame
+placement, so generate the picture first and use one layout for ticks and ink.
+
+### Reconstruct the large layout offline
+
+1. Measure the sheet edges in robot coordinates. X points forward, Y left.
+   For the trial the nominal paper was X ≈ 150–360 and Y ≈ ±148.5 mm.
+   Reserve at least 10 mm around the sheet and check tape and nearby objects.
+2. Compute one bounding box across **all** source strokes. Convert metres to
+   millimetres. Let `u` be source X (portrait up), `v` source Y (portrait
+   left), and `uc, vc` their bounding-box midpoints. Fit uniformly, then
+   rotate 90° and translate. The trial used these nominal tip coordinates.
+
+   ```python
+   scale = min(240 / (u_max - u_min), 112.8 / (v_max - v_min))
+   x_tip = 282 - (v - vc) * scale
+   y_tip =       (u - uc) * scale
+   ```
+
+   Lincoln's source measured 149.96 × 70.48 mm. The result spans X
+   225.6–338.4 and Y −120…+120 mm. A full 2:3 image fits at **169.2 ×
+   112.8 mm** in this same envelope. A 240 mm tall 2:3 image needs 160 mm
+   of X travel. Preserve aspect ratio and crop unused whitespace first.
+3. Use [`pose(x_tip, y_tip, z)`](portrait_calibration.py) for the tool
+   transform. It already accounts for the 38.8 mm pan origin and 71 mm
+   marker offset. The trial commanded a 90.72 mm lift and used short
+   direct moves at 6°/s. Keep the current profile's 5°/s limit.
+
+### Extend calibration before drawing at this size
+
+The trial's size came from its larger XY envelope. Its estimated radial
+height model produced uneven ink. The current CSV covers only part of that
+envelope. **No current CLI flag enables a calibrated 240 mm portrait.**
+
+- Measure fresh horizontal and inward strokes across the expanded footprint,
+  especially both Y extremes, X beyond 320 and the corners. Include any
+  registration ticks and timing frame sides. With 4 mm of frame allowance
+  the Lincoln layout needs X 221.6–342.4 and Y ±124 mm.
+- Inspect ink and lifts. Use clean constant-height lines to extend the
+  measured triangles in a separate profile. Review its data digest, bounds
+  and lift together. Raising `YMAX` alone leaves holes in the mesh.
+- Update [`fit_paper`](draw_strokes.py) to place the centre explicitly and
+  check actual stroke points. The present 325 mm radial cap also excludes
+  part of the trial. Check every ink, travel, lift, tick and camera pose
+  with RUA preview before motion. A reachable pose still needs an ink test.
+- Retain inward splitting before pause placement. Recheck both cameras,
+  grip, local contact and a clean lift on the current sheet before drawing.
+  Stop on skipping, hooking, paper lift or a shifted marker.
+
 ## Portrait demo · 20° outward lean
 
 [33 fresh-sheet marks and wrist observations](portrait-20deg.csv).
-This setup reproduces the Lincoln RUA trace. The upright notes below
+This setup follows the Lincoln marker orientation and lift. The upright notes below
 belong to a different pose. Use these **commanded writing Z** values
 directly for local checks. Do not subtract a second press allowance or
 feed them to a first-touch plane fitter.
