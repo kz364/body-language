@@ -13,6 +13,62 @@ Communication is one-way. Bob displays text or “unclear” locally.
 A future experiment will ask whether the agents can communicate without
 a shared codebook.
 
+## Rainbow with simulated pen and phone
+
+After the [RUA simulator setup](MUJOCO.md), run these commands in Linux or WSL
+with a fresh take directory. This uses the private MuJoCo plant. No phone,
+robot connection or API key is needed. On a headless CPU setup with OSMesa
+installed, set `MUJOCO_GL=osmesa` before rendering.
+
+```sh
+take=runs/pen-take
+uv run --extra mujoco python pen_demo.py "$take" --message HELLO
+uv run --extra mujoco python pen_scene.py "$take"
+uv run --extra mujoco python phone_replay.py "$take/phone_side" > "$take/bob.json"
+uv run --extra mujoco python pen_observer.py "$take/phone_side" > "$take/second.json"
+uv run --extra mujoco python pen_replay.py "$take" "$take/rainbow-phone"
+uv run --extra mujoco python -m unittest test_pen_demo test_rainbow test_planned_holds
+```
+
+Alice uses the five bands in `rainbow.py` with seven pauses per band. The
+simulated center is 8 mm farther forward than the hardware example for IK
+reachability. RUA records measured joint states from the first hover to the
+last lift. The renderer reconstructs both views at 10 Hz. Bob receives only
+the sideways phone JPEGs and timestamps. The wrist view and contact trace
+are added to the dashboard replay after decoding.
+
+The estimated 68.5 mm reach is measured along the gripper's approach axis.
+The pen is fixed to the gripper frame during replay. Ink appears only where
+the projected nib reaches a flat sheet at Z = 0. Negative free gap in
+`nib.csv` represents modeled compression. The renderer does not apply
+forces to the arm or simulate slip. Camera placement, reach and settling
+are simulation assumptions. See [physical measurements](rua-sim/CALIBRATION.md)
+for the separate real setup.
+
+Keep both readouts. The original phone diagnostic is tuned to hardware.
+The simulation observer times candidate pauses from the dark nib and
+tracks the green grip bands in the same frames. A pause needs a quiet
+center (at most 1.25 pixels of drift) and clear lateral motion in the same
+direction on both sides (at least 2.3 pixels over 0.2 s). Rejected
+candidates appear in `rejected_ends` in seconds. The 0.30 s settling
+allowance is unchanged.
+
+### Phone observer validation
+
+**The grip tracker passed a fresh MuJoCo Blossom run. It has not been
+tested on the hardware bench with a physical arm and phone.**
+
+Bob decoded `IS THIS AGI` on the first attempt using only the simulated
+phone frames and timestamps. All 77 pauses matched Alice's message with
+her timing unchanged. On the same recording, the previous observer
+counted 79 pauses and returned `unclear`. The grip tracker rejected the
+two extra detections at 10.8 s and 112.3 s.
+
+These thresholds were calibrated on saved simulations with a fixed 10 Hz
+side camera. Missing bands stop the analysis. A genuine stall can still
+look like a signal. Use fresh footage and a held-out message to assess
+accuracy before relying on this observer with a different setup.
+
 ## Smiley with HI timing
 
 The [smiley planner](smiley.py) produces four strokes. Two semicircles carry ten holds in total, the eyes are unmodified and the mouth carries four holds. The encoded and plain versions share every target. The [shared code](DEMO.md) uses 0.3 s and 1.2 s requested pauses.

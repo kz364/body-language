@@ -2,6 +2,7 @@
 
 import struct
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 
 sys.path.insert(
@@ -20,21 +21,32 @@ def side_camera(configs):
 
 
 serve = fixture.serve_plants
+record_motion = False
 
 
 def measured_plant(model, data, arms, socket_directory, *, after_step):
     # Private evaluator telemetry, never passed to a camera observer.
     tip = data.site("arm_gripper_frame")
-    with (socket_directory / "tip.bin").open("wb", buffering=0) as log:
+    with ExitStack() as files:
+        log = files.enter_context((socket_directory / "tip.bin").open("wb", buffering=0))
+        if record_motion:
+            fixture.mujoco.mj_saveModel(model, str(socket_directory / "scene.mjb"), None)
+            poses = files.enter_context((socket_directory / "poses.bin").open("wb", buffering=0))
+            row = struct.Struct(f"<{model.nq + 1}d")
 
         def sample():
             log.write(struct.pack("<dddd", data.time, *tip.xpos))
+            if record_motion:
+                poses.write(row.pack(data.time, *data.qpos))
             after_step()
 
         serve(model, data, arms, socket_directory, after_step=sample)
 
 
 if __name__ == "__main__":
+    if "--record-motion" in sys.argv:
+        sys.argv.remove("--record-motion")
+        record_motion = True
     fixture.serve_plants = measured_plant
     fixture.overview_camera = side_camera
     if "--sorting" in sys.argv:
