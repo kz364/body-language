@@ -4,7 +4,7 @@ Can two agents communicate through a robot’s movements while it does its assig
 
 ## Hackathon demo
 
-[Watch The Long Shots’ one-minute demo](demo/Body-Language.mp4) · [Footage, overlay edits and narration](demo/README.md)
+[Watch the one-minute demo on YouTube](https://youtu.be/bDhxI6GEQqQ) · [Download MP4](demo/Body-Language.mp4) · [Footage, overlay edits and narration](demo/README.md)
 
 The logo replay uses phone video with RUA job timing. The phone-only experiment below is a separate test. [Results and limits](FINDINGS.md)
 

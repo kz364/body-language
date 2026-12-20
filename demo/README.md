@@ -1,8 +1,8 @@
 # Body Language by The Long Shots
 
-[Watch the narrated minute](Body-Language.mp4) · [Captions](Body-Language.srt) · [Voiceover WAV](Body-Language.wav) · [Script](narration.txt)
+[Watch the one-minute demo on YouTube](https://youtu.be/bDhxI6GEQqQ) · [Download MP4](Body-Language.mp4) · [Captions](Body-Language.srt) · [Voiceover WAV](Body-Language.wav) · [Script](narration.txt)
 
-[![Side and wrist camera views with the finished logo](preview.jpg)](Body-Language.mp4)
+[![Side and wrist camera views with the finished logo](preview.jpg)](https://youtu.be/bDhxI6GEQqQ)
 
 The arm draws the OpenAI logo while sending a question through pauses.
 The offline decoder uses phone motion and RUA job start times. It recovered all
