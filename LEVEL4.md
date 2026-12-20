@@ -43,3 +43,31 @@ of holds to two 8-second jobs. Natural gaps added 3.7 and 4.5 seconds.
 The replay test uses scripted answers and a test clock. It checks the handoff
 and camera processing, not fresh model accuracy. This trial cannot establish
 whether interior pauses outperform boundary pauses on an SO-101.
+
+## Drawing with course corrections
+
+Use `RollingSession` when only the current action is known. The drawing
+controller calls `next_action` after each correction and executes only the
+returned moves. Keep recording continuously across corrections. Call
+`finish_job` once per completed task, keeping the session for later tasks.
+
+```python
+from level4 import RollingSession
+from pencil_camera import pencil_packet
+
+session = RollingSession(alice, bob, secret, fps=measured_fps, observe=pencil_packet)
+moves = session.next_action(current_segments)
+# Execute through the drawing team's RUA controller. Repeat after corrections.
+decision = session.finish_job(job_frames, final=is_last_job)
+```
+
+A single segment permits speed modulation only. Mark interior pauses allowed
+only where the controller permits a hold. A model call per action can introduce
+gaps. Keep calls outside the real-time servo loop. The caller measures elapsed
+time in this mode.
+
+The optional phone tracker expects the sideways 720×1280 phone_side feed
+and the near-vertical red pencil in the observed workspace. It estimates the
+shaft center, not contact pressure or depth. Recheck the crop and color if
+the phone moves. A still frame validated localization only. Run
+`python -m unittest test_rolling` for synthetic tests.

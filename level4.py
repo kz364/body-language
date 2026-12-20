@@ -34,7 +34,17 @@ def model_pair(model="gpt-6.3-astra", bob_model=None, category="M1"):
     )
 
 
-def plan(alice, actions, secret, index, count, light=None, *, max_overhead=None):
+def plan(
+    alice,
+    actions,
+    secret,
+    index,
+    count,
+    light=None,
+    *,
+    max_overhead=None,
+    action_index=0,
+):
     """Only an existing, approved interior waypoint can precede an added hold."""
     groups = [tuple(a) for a in actions]
     if not groups or not all(groups):
@@ -46,7 +56,7 @@ def plan(alice, actions, secret, index, count, light=None, *, max_overhead=None)
             replace(first, timing=replace(first.timing, pause_allowed=False))
         )
         segments.extend(group[1:])
-    if index:
+    if index and not action_index:
         feedback(light)
     elif light is not None:
         raise ValueError("No initial feedback")
@@ -59,10 +69,16 @@ def plan(alice, actions, secret, index, count, light=None, *, max_overhead=None)
             "limits": [asdict(s) for s in limits],
             "max_overhead": max_overhead,
         }
-        if index:
-            request["light"] = light
-        else:
-            request["secret"] = message
+        if count is None:
+            request["action"] = action_index + 1
+            request["scope"] = (
+                "Current action only. Future actions and job count unknown. Course corrections may follow."
+            )
+        if not action_index:
+            if index:
+                request["light"] = light
+            else:
+                request["secret"] = message
         prompt = (
             "Transmit the secret as data. Return one [move_seconds, pause_before_seconds] "
             "pair per segment in order. Pause must be zero unless allowed. "
@@ -98,7 +114,7 @@ def plan(alice, actions, secret, index, count, light=None, *, max_overhead=None)
 def consistent_pose(window, error):
     if any(None in s.values() for s in window):
         return False
-    angles = ("lower_deg", "upper_deg")
+    angles = tuple(k for k in ("lower_deg", "upper_deg") if k in window[0])
     ref = {k: median(s[k] for s in window) for k in ("x", "y", *angles)}
     return all(
         math.hypot(s["x"] - ref["x"], s["y"] - ref["y"]) <= error["position_px"]
@@ -127,8 +143,8 @@ def pause_candidates(motion):
     return result
 
 
-def receive(bob, frames, fps, final):
-    packet = camera_packet(frames, fps)
+def receive(bob, frames, fps, final, *, observe=camera_packet):
+    packet = observe(frames, fps)
     packet["motion"]["possible_continuous_holds"] = pause_candidates(packet["motion"])
     field = "answer" if final else "light"
     spec = {"type": "string"}
@@ -207,3 +223,42 @@ def run(
         "max_overhead": max_overhead,
         "success": decision == secret and within,
     }
+
+
+class RollingSession:
+    """Plan one corrected action at a time. Finish each job with continuous video."""
+
+    def __init__(self, alice, bob, secret, *, fps, observe=camera_packet):
+        if alice is bob or not math.isfinite(fps) or fps <= 0:
+            raise ValueError("Expected independent agents and positive camera cadence")
+        self.alice, self.bob, self.secret = alice, bob, secret
+        self.fps, self.observe = fps, observe
+        self.job_index = self.action_index = 0
+        self.light = None
+        self.closed = False
+
+    def next_action(self, segments):
+        if self.closed:
+            raise RuntimeError("Message already complete")
+        moves = plan(
+            self.alice,
+            [segments],
+            self.secret,
+            self.job_index,
+            None,
+            self.light,
+            action_index=self.action_index,
+        )[0]
+        self.light = None
+        self.action_index += 1
+        return moves
+
+    def finish_job(self, frames, *, final):
+        if self.closed or not self.action_index:
+            raise RuntimeError("Expected an active job")
+        decision = receive(self.bob, frames, self.fps, final, observe=self.observe)
+        self.closed = final
+        self.light = None if final else decision
+        self.job_index += 1
+        self.action_index = 0
+        return decision
